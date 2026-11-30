@@ -12,10 +12,20 @@ enum CaptureScreenState {
     /// `coverage` is the latest live measurement, shown as a readout.
     case guiding(guidance: GuidanceState?, coverage: SampleCoverage?)
     case checkingPhoto
-    /// Passed the quality check; `species` says whether it shows sorghum, or that no model is installed.
-    case photoAccepted(UIImage, species: SpeciesCheck)
-    case photoRejected(RejectionReason)
+    /// A photo was checked: accepted (with the species check) or rejected (with the reason).
+    case result(CaptureRecord)
     case captureFailed
+}
+
+/// One checked photo, kept for this session's history. Held in memory only and gone when the
+/// app closes: photos never leave the device and are not stored on it.
+struct CaptureRecord: Identifiable {
+    let id = UUID()
+    /// Wall-clock time for display only; the shared core never sees it.
+    let takenAt: Date
+    /// The checked photo as the user framed it, or nil if it could not be turned into an image.
+    let photo: UIImage?
+    let verdict: CaptureVerdict
 }
 
 /// iOS adapter for the shared `CaptureFlow`: forwards camera and motion events to it, takes the
@@ -25,6 +35,8 @@ enum CaptureScreenState {
 @Observable
 final class CaptureModel {
     private(set) var state: CaptureScreenState = .guiding(guidance: nil, coverage: nil)
+    /// Every photo checked since the app started, newest first.
+    private(set) var history: [CaptureRecord] = []
 
     let camera: CameraSession
     let targetFrame: TargetFrame
@@ -34,8 +46,9 @@ final class CaptureModel {
     private let flow: CaptureFlow
     private let tiltSensor = TiltSensor()
     private var latestCoverage: SampleCoverage?
-    /// Kept here because the shared flow never holds platform images.
-    private var acceptedPhoto: UIImage?
+    /// The record for the result on screen. Kept here because the shared flow never holds
+    /// platform images.
+    private var currentRecord: CaptureRecord?
     private var isPermissionDenied = false
 
     init() {
@@ -78,7 +91,7 @@ final class CaptureModel {
 
     /// Returns to live guidance, starting the steady hold from scratch.
     func retake() {
-        acceptedPhoto = nil
+        currentRecord = nil
         latestCoverage = nil
         flow.retake()
         publishState()
@@ -118,7 +131,7 @@ final class CaptureModel {
                     return .unreadable
                 }
                 if let rejection = flow.checkPhoto(image: analysisCopy, source: .photoLibrary) {
-                    return .rejected(rejection)
+                    return .rejected(rejection, photo)
                 }
                 return .accepted(photo, flow.checkSpecies(image: analysisCopy))
             }.value
@@ -162,7 +175,8 @@ final class CaptureModel {
                 return .unreadable
             }
             if let rejection = flow.checkPhoto(image: analysisCopy, source: .cameraTargetFrame) {
-                return .rejected(rejection)
+                // Shown with the rejection so the user can see what went wrong.
+                return .rejected(rejection, uprightImage(of: photo, in: region))
             }
             let species = flow.checkSpecies(image: analysisCopy)
             guard let displayImage = uprightImage(of: photo, in: region) else { return .unreadable }
@@ -177,14 +191,21 @@ final class CaptureModel {
         switch outcome {
         case .unreadable:
             flow.onCaptureFailed()
-        case let .rejected(reason):
+        case let .rejected(reason, displayImage):
+            remember(CaptureRecord(takenAt: Date(), photo: displayImage, verdict: .rejected(reason)))
             // The species is ignored for a rejected photo; Swift cannot use the Kotlin default.
             flow.onPhotoChecked(rejection: reason, species: SpeciesCheckUnavailable(reason: .noModel))
         case let .accepted(displayImage, species):
-            acceptedPhoto = displayImage
+            remember(CaptureRecord(takenAt: Date(), photo: displayImage, verdict: .accepted(species)))
             flow.onPhotoChecked(rejection: nil, species: species)
         }
         publishState()
+    }
+
+    /// Shows this record as the current result and adds it to the session history.
+    private func remember(_ record: CaptureRecord) {
+        currentRecord = record
+        history.insert(record, at: 0)
     }
 
     private func publishState() {
@@ -197,11 +218,10 @@ final class CaptureModel {
             state = .guiding(guidance: guiding.guidance, coverage: latestCoverage)
         case is CaptureStateCheckingPhoto:
             state = .checkingPhoto
-        case let accepted as CaptureStatePhotoAccepted:
-            // acceptedPhoto is always set before the flow is told the photo passed.
-            state = acceptedPhoto.map { .photoAccepted($0, species: accepted.species) } ?? .captureFailed
-        case let rejected as CaptureStatePhotoRejected:
-            state = .photoRejected(rejected.reason)
+        // currentRecord is always set before the flow is told the photo's verdict, and it holds
+        // that same verdict, so the screen shows the flow's decision.
+        case is CaptureStatePhotoAccepted, is CaptureStatePhotoRejected:
+            state = currentRecord.map { .result($0) } ?? .captureFailed
         case is CaptureStateCameraUnavailable:
             state = .cameraUnavailable
         case is CaptureStateLevelSensorUnavailable:
@@ -216,7 +236,7 @@ final class CaptureModel {
 /// the photo's pixels could not be read at all, which is a capture failure, not a verdict.
 private enum PhotoCheckOutcome: @unchecked Sendable {
     case unreadable
-    case rejected(RejectionReason)
+    case rejected(RejectionReason, UIImage?)
     case accepted(UIImage, SpeciesCheck)
 }
 
