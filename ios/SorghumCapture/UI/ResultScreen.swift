@@ -150,6 +150,10 @@ struct ResultScreen: View {
                 .accessibilityElement(children: .combine)
             }
 
+            if let race = raceWording(record.basicRace) {
+                RaceSection(wording: race)
+            }
+
             Label(provenance, systemImage: "lock")
                 .font(.footnote)
                 .foregroundStyle(Theme.tertiaryText)

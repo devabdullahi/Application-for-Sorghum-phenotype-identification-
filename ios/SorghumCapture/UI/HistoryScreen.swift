@@ -59,6 +59,12 @@ private struct HistoryRow: View {
                         .frame(width: 6, height: 6)
                     Text(record.takenAt, format: .dateTime.hour().minute())
                         .monospacedDigit()
+                    // The experimental race, in its colour, when there is one.
+                    if let race = raceWording(record.basicRace), let likeliest = race.answeredRaces.first {
+                        Text("·")
+                        Text(likeliest)
+                            .foregroundStyle(Theme.color(forRace: likeliest))
+                    }
                 }
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)

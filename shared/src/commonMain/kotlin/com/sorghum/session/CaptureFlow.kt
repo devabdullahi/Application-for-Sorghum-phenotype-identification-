@@ -14,6 +14,7 @@ import com.sorghum.imaging.PixelImage
 import com.sorghum.segmentation.GreenDetectionSettings
 import com.sorghum.segmentation.SampleCoverage
 import com.sorghum.segmentation.measureSampleCoverage
+import com.sorghum.species.PhotoIdentification
 import com.sorghum.species.SpeciesCheck
 import com.sorghum.species.SpeciesGate
 import com.sorghum.species.SpeciesUnavailableReason
@@ -150,8 +151,16 @@ class CaptureFlow(val settings: CaptureSettings, private val speciesGate: Specie
      * [SpeciesCheck.Unavailable] with its reason. Either way the photo is reported as not
      * checked, never guessed.
      */
-    fun checkSpecies(image: PixelImage): SpeciesCheck =
-        speciesGate?.check(image) ?: SpeciesCheck.Unavailable(SpeciesUnavailableReason.NO_MODEL)
+    fun checkSpecies(image: PixelImage): SpeciesCheck = identifyPhoto(image).species
+
+    /**
+     * [checkSpecies] plus the experimental basic race, from one model run. The race is present
+     * only for a photo called sorghum by a model that has a basic-race head; it never changes
+     * the species verdict or the capture state.
+     */
+    fun identifyPhoto(image: PixelImage): PhotoIdentification =
+        speciesGate?.identify(image)
+            ?: PhotoIdentification(SpeciesCheck.Unavailable(SpeciesUnavailableReason.NO_MODEL), basicRace = null)
 
     /**
      * Records the result of [checkPhoto] and, for an accepted photo, of [checkSpecies].

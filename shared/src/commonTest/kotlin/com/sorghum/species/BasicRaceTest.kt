@@ -194,25 +194,26 @@ class BasicRaceTest {
 
         assertTrue((load as SpeciesGateLoad.Failed).reason.contains(BASIC_RACE_HEAD_ID))
     }
-
-    private fun basicRaceHeadJson(
-        outputIndex: Int = 1,
-        output: String = "logits",
-        races: String = """["Bicolor", "Caudatum", "Durra", "Guinea", "Kafir"]""",
-        temperature: Double = 1.385,
-        groupProbabilityMass: Double = 0.89,
-        maxGroupSize: Int = 2,
-        experimental: Boolean = true,
-    ) = """,
-    "basicRace": {
-      "answerRule": {"groupProbabilityMass": $groupProbabilityMass, "maxGroupSize": $maxGroupSize},
-      "evaluation": {"testInt8": {"coverage": 0.793}},
-      "experimental": $experimental,
-      "meetsAccuracyGoal": false,
-      "output": "$output",
-      "outputIndex": $outputIndex,
-      "races": $races,
-      "status": "EXPERIMENTAL",
-      "temperature": $temperature
-    }"""
 }
+
+/** A basic-race head as `model/` writes it into the metadata `heads`, with the given fields replaced. */
+internal fun basicRaceHeadJson(
+    outputIndex: Int = 1,
+    output: String = "logits",
+    races: String = """["Bicolor", "Caudatum", "Durra", "Guinea", "Kafir"]""",
+    temperature: Double = 1.385,
+    groupProbabilityMass: Double = 0.89,
+    maxGroupSize: Int = 2,
+    experimental: Boolean = true,
+) = """,
+"basicRace": {
+  "answerRule": {"groupProbabilityMass": $groupProbabilityMass, "maxGroupSize": $maxGroupSize},
+  "evaluation": {"testInt8": {"coverage": 0.793}},
+  "experimental": $experimental,
+  "meetsAccuracyGoal": false,
+  "output": "$output",
+  "outputIndex": $outputIndex,
+  "races": $races,
+  "status": "EXPERIMENTAL",
+  "temperature": $temperature
+}"""

@@ -15,6 +15,7 @@ import com.sorghum.species.parseModelMetadata
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CaptureFlowTest {
@@ -178,6 +179,14 @@ class CaptureFlowTest {
 
         assertFalse(flow.isSpeciesCheckAvailable)
         assertEquals(SpeciesCheck.Unavailable(SpeciesUnavailableReason.NO_MODEL), flow.checkSpecies(uniformImage(4, 4, Rgb(60, 140, 50))))
+    }
+
+    @Test
+    fun `without a model a photo gets no basic race`() {
+        val identification = CaptureFlow().identifyPhoto(uniformImage(4, 4, Rgb(60, 140, 50)))
+
+        assertEquals(SpeciesCheck.Unavailable(SpeciesUnavailableReason.NO_MODEL), identification.species)
+        assertNull(identification.basicRace)
     }
 
     @Test
