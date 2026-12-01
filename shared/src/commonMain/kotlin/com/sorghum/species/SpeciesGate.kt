@@ -105,8 +105,22 @@ class SpeciesGate(
      * [SpeciesCheck.Unavailable] with the reason, because a crash here would take down the
      * iPhone app: Swift cannot catch a Kotlin exception from a function without `@Throws`.
      */
-    fun check(photo: PixelImage): SpeciesCheck {
+    fun check(photo: PixelImage): SpeciesCheck = identify(photo).species
+
+    /**
+     * Checks [photo] like [check] and, from the same model run, reads the experimental basic
+     * race. The race is read only for a photo the gate calls sorghum: the race of a photo that
+     * is not sorghum, or may not be, means nothing. Never throws.
+     */
+    fun identify(photo: PixelImage): PhotoIdentification {
         val outputs = model.run(modelInputTensor(photo, metadata))
+        val species = decideFromOutputs(outputs)
+        val raceHead = metadata.basicRace
+        val basicRace = if (species is SpeciesCheck.Sorghum && raceHead != null) readBasicRace(outputs, raceHead) else null
+        return PhotoIdentification(species, basicRace)
+    }
+
+    private fun decideFromOutputs(outputs: List<FloatArray>): SpeciesCheck {
         val logits = outputs.getOrNull(metadata.speciesOutputIndex)
             ?: return SpeciesCheck.Unavailable(SpeciesUnavailableReason.MISSING_SPECIES_OUTPUT)
         if (logits.size != metadata.speciesClasses.size) {
@@ -120,6 +134,17 @@ class SpeciesGate(
         return decideSpecies(speciesProbabilities(logits, metadata.speciesTemperature), metadata, settings)
     }
 }
+
+/**
+ * What one model run says about a photo.
+ *
+ * @param basicRace the experimental basic-race reading; null when the photo is not called
+ *   sorghum or the model has no basic-race head.
+ */
+data class PhotoIdentification(
+    val species: SpeciesCheck,
+    val basicRace: BasicRaceReading?,
+)
 
 /**
  * Builds the model's input tensor from a photo: centred square crop, bilinear resize to the

@@ -6,6 +6,7 @@ import kotlin.math.ln
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Class order in [DEFAULT_CLASSES]: sorghum, johnson grass, maize, other plant, no plant. */
@@ -191,6 +192,51 @@ class SpeciesGateTest {
     }
 
     private val anyPhoto = uniformImage(10, 10, Rgb(0, 0, 0))
+
+    // Basic race from the same model run
+
+    private val withRaceHead = parseModelMetadata(metadataJson(temperature = 1f, sorghumThreshold = 0.8f, extraHeads = basicRaceHeadJson()))
+    private val photo = uniformImage(50, 50, Rgb(60, 140, 50))
+    private val sorghumLogits = floatArrayOf(5f, 0f, 0f, 0f, 0f)
+    private val maizeLogits = floatArrayOf(0f, 0f, 5f, 0f, 0f)
+    /** Caudatum far ahead of the other four races. */
+    private val caudatumLogits = floatArrayOf(0f, 10f, 0f, 0f, 0f)
+
+    @Test
+    fun `a sorghum photo gets its basic race from the same model run`() {
+        var runs = 0
+        val gate = SpeciesGate(withRaceHead, { runs++; listOf(sorghumLogits, caudatumLogits) }, settings)
+
+        val identification = gate.identify(photo)
+
+        assertEquals(1, runs)
+        assertTrue(identification.species is SpeciesCheck.Sorghum)
+        assertEquals(listOf("Caudatum"), (identification.basicRace as BasicRaceReading.Answered).races)
+    }
+
+    @Test
+    fun `a photo that is not sorghum gets no basic race`() {
+        val gate = SpeciesGate(withRaceHead, { listOf(maizeLogits, caudatumLogits) }, settings)
+
+        val identification = gate.identify(photo)
+
+        assertTrue(identification.species is SpeciesCheck.NotSorghum)
+        assertNull(identification.basicRace)
+    }
+
+    @Test
+    fun `a model without a basic race head gives no basic race`() {
+        val gate = SpeciesGate(metadata, { listOf(sorghumLogits) }, settings)
+
+        assertNull(gate.identify(photo).basicRace)
+    }
+
+    @Test
+    fun `check and identify agree on the species`() {
+        val gate = SpeciesGate(withRaceHead, { listOf(sorghumLogits, caudatumLogits) }, settings)
+
+        assertEquals(gate.check(photo), gate.identify(photo).species)
+    }
 
     private fun unavailable(reason: SpeciesUnavailableReason) = SpeciesCheck.Unavailable(reason)
 

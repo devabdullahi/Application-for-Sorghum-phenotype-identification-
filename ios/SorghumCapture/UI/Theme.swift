@@ -37,6 +37,20 @@ enum Theme {
         }
     }
 
+    /// One colour per basic race, so a race is recognisable at a glance in the breakdown bar,
+    /// the legend and the history. None is green or orange, which already mean "good" and
+    /// "fix something". An unknown race name (a future model) gets a neutral grey.
+    static func color(forRace race: String) -> Color {
+        switch race {
+        case "Bicolor": Color(red: 0.66, green: 0.56, blue: 0.98)   // violet
+        case "Caudatum": Color(red: 0.98, green: 0.86, blue: 0.36)  // grain yellow
+        case "Durra": Color(red: 0.96, green: 0.44, blue: 0.42)     // red
+        case "Guinea": Color(red: 0.38, green: 0.68, blue: 1.0)     // blue
+        case "Kafir": Color(red: 0.95, green: 0.52, blue: 0.82)     // pink
+        default: Color.white.opacity(0.5)
+        }
+    }
+
     // MARK: Type
 
     /// The only two weights in the app.

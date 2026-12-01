@@ -141,3 +141,46 @@ private func lookAlikeName(_ classId: String) -> String {
 func wholePercent(_ fraction: Float) -> String {
     fraction.formatted(.percent.precision(.fractionLength(0)))
 }
+
+/// How the experimental basic race reads: a title naming the race (or races), every race's
+/// probability for the breakdown, most likely first, and whether to label it experimental.
+/// Nil when there is nothing to show: no reading, or the output could not be read.
+struct RaceWording {
+    let title: String
+    /// The races the shared answer rule returned; empty when the race is unclear.
+    let answeredRaces: [String]
+    /// Every race with its probability, most likely first.
+    let breakdown: [(race: String, probability: Float)]
+    let isExperimental: Bool
+}
+
+func raceWording(_ reading: BasicRaceReading?) -> RaceWording? {
+    switch reading {
+    case let answered as BasicRaceReadingAnswered:
+        let title = answered.races.count == 1 ? "Likely \(answered.races[0])" : answered.races.joined(separator: " or ")
+        return RaceWording(
+            title: title,
+            answeredRaces: answered.races,
+            breakdown: sortedBreakdown(answered.probabilityByRace),
+            isExperimental: answered.isExperimental
+        )
+    case let unrecognized as BasicRaceReadingUnrecognized:
+        return RaceWording(
+            title: "Race unclear",
+            answeredRaces: [],
+            breakdown: sortedBreakdown(unrecognized.probabilityByRace),
+            isExperimental: unrecognized.isExperimental
+        )
+    default:
+        // Nil (not sorghum, or no race head) or BasicRaceReadingUnavailable: never guess.
+        return nil
+    }
+}
+
+/// Kotlin's map order does not survive the bridge to Swift, so order by probability; ties by
+/// name keep the order stable between renders.
+private func sortedBreakdown(_ probabilityByRace: [String: KotlinFloat]) -> [(race: String, probability: Float)] {
+    probabilityByRace
+        .map { (race: $0.key, probability: $0.value.floatValue) }
+        .sorted { $0.probability != $1.probability ? $0.probability > $1.probability : $0.race < $1.race }
+}

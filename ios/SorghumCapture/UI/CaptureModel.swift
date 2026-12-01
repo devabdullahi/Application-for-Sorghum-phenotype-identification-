@@ -26,6 +26,9 @@ struct CaptureRecord: Identifiable {
     /// The checked photo as the user framed it, or nil if it could not be turned into an image.
     let photo: UIImage?
     let verdict: CaptureVerdict
+    /// The experimental basic race. The shared core reads it only for a photo it calls
+    /// sorghum; nil otherwise, and for every rejected photo.
+    var basicRace: BasicRaceReading?
 }
 
 /// iOS adapter for the shared `CaptureFlow`: forwards camera and motion events to it, takes the
@@ -133,7 +136,7 @@ final class CaptureModel {
                 if let rejection = flow.checkPhoto(image: analysisCopy, source: .photoLibrary) {
                     return .rejected(rejection, photo)
                 }
-                return .accepted(photo, flow.checkSpecies(image: analysisCopy))
+                return .accepted(photo, flow.identifyPhoto(image: analysisCopy))
             }.value
             record(outcome)
         }
@@ -178,9 +181,9 @@ final class CaptureModel {
                 // Shown with the rejection so the user can see what went wrong.
                 return .rejected(rejection, uprightImage(of: photo, in: region))
             }
-            let species = flow.checkSpecies(image: analysisCopy)
+            let identification = flow.identifyPhoto(image: analysisCopy)
             guard let displayImage = uprightImage(of: photo, in: region) else { return .unreadable }
-            return .accepted(displayImage, species)
+            return .accepted(displayImage, identification)
         }.value
 
         record(outcome)
@@ -195,9 +198,14 @@ final class CaptureModel {
             remember(CaptureRecord(takenAt: Date(), photo: displayImage, verdict: .rejected(reason)))
             // The species is ignored for a rejected photo; Swift cannot use the Kotlin default.
             flow.onPhotoChecked(rejection: reason, species: SpeciesCheckUnavailable(reason: .noModel))
-        case let .accepted(displayImage, species):
-            remember(CaptureRecord(takenAt: Date(), photo: displayImage, verdict: .accepted(species)))
-            flow.onPhotoChecked(rejection: nil, species: species)
+        case let .accepted(displayImage, identification):
+            remember(CaptureRecord(
+                takenAt: Date(),
+                photo: displayImage,
+                verdict: .accepted(identification.species),
+                basicRace: identification.basicRace
+            ))
+            flow.onPhotoChecked(rejection: nil, species: identification.species)
         }
         publishState()
     }
@@ -237,7 +245,7 @@ final class CaptureModel {
 private enum PhotoCheckOutcome: @unchecked Sendable {
     case unreadable
     case rejected(RejectionReason, UIImage?)
-    case accepted(UIImage, SpeciesCheck)
+    case accepted(UIImage, PhotoIdentification)
 }
 
 /// The photo cropped to the target frame and turned upright, for showing to the user.
