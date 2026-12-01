@@ -45,6 +45,9 @@ enum BundledSpeciesModel {
         }
     }
 
+    /// The version of the model in the app bundle, for display; nil when none is bundled.
+    static let bundledVersion: Int? = highestModelVersion(in: .main)
+
     /// The largest N with a `traits-vN.json` in the bundle.
     static func highestModelVersion(in bundle: Bundle) -> Int? {
         let names = (bundle.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? []).map(\.lastPathComponent)
