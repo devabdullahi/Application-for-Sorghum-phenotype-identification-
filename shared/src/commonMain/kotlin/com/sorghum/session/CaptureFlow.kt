@@ -1,3 +1,14 @@
+// Package session: the application layer, and the only shared package native UI may call.
+// Owns the use cases and their state. Today that is CaptureFlow, the capture state machine
+// (live guidance, capture, quality check, species check, retake); it will grow into the full
+// session (calibrate, read traits, reason, correct) behind SessionState (ADR-0009).
+// Pipeline: orchestrates every stage. Thresholds and maths stay in the domain packages.
+// Depends on: any domain package (capture, segmentation, species, calibration, traits,
+// reasoning) and imaging. No domain package may depend on session.
+// Callers: Android ui/CaptureViewModel.kt and iOS UI/CaptureModel.swift, thin adapters that
+// forward camera and sensor events and render CaptureState.
+// Read first: this file.
+
 package com.sorghum.session
 
 import com.sorghum.capture.frame.TargetFrame
@@ -24,6 +35,7 @@ sealed interface CaptureState {
     /** Live guidance. [guidance] is null until the first tilt and frame readings arrive. */
     data class Guiding(val guidance: GuidanceState?) : CaptureState
 
+    /** A photo is being taken or checked; guidance is paused and no second capture may start. */
     data object CheckingPhoto : CaptureState
 
     /**
@@ -32,9 +44,16 @@ sealed interface CaptureState {
      */
     data class PhotoAccepted(val species: SpeciesCheck) : CaptureState
 
+    /** The photo failed the quality check; [reason] picks the retake message. */
     data class PhotoRejected(val reason: RejectionReason) : CaptureState
+
+    /** The platform could not take or read the photo, so it was never checked; the user can retake. */
     data object CaptureFailed : CaptureState
+
+    /** No usable camera (for example the iOS simulator); only library photos can be checked. */
     data object CameraUnavailable : CaptureState
+
+    /** No tilt sensor, so level guidance cannot run; only library photos can be checked. */
     data object LevelSensorUnavailable : CaptureState
 }
 
@@ -50,6 +69,10 @@ data class CaptureSettings(
     val guidance: GuidanceSettings = GuidanceSettings(),
     val holdDurationMillis: Long = SteadyHoldTimer.DEFAULT_HOLD_DURATION_MILLIS,
 ) {
+    /**
+     * Derived rather than a constructor parameter, so a caller cannot give the quality check a
+     * different green detector from live guidance.
+     */
     val quality: QualitySettings = QualitySettings(greenDetection = greenDetection)
 }
 
@@ -80,6 +103,7 @@ class CaptureFlow(val settings: CaptureSettings, private val speciesGate: Specie
     private var latestTilt: DeviceTilt? = null
     private var latestCoverage: SampleCoverage? = null
 
+    /** What the capture screen shows now. Read on the main thread; only the event functions change it. */
     var state: CaptureState = CaptureState.Guiding(guidance = null)
         private set
 
@@ -173,15 +197,18 @@ class CaptureFlow(val settings: CaptureSettings, private val speciesGate: Specie
         state = if (rejection == null) CaptureState.PhotoAccepted(species) else CaptureState.PhotoRejected(rejection)
     }
 
+    /** The platform could not take or read the photo after [startCapture] or [startLibraryCheck] returned true. */
     fun onCaptureFailed() {
         state = CaptureState.CaptureFailed
     }
 
+    /** The camera cannot start. Remembered, so [retake] comes back here instead of to guidance. */
     fun onCameraUnavailable() {
         liveCaptureUnavailable = CaptureState.CameraUnavailable
         state = CaptureState.CameraUnavailable
     }
 
+    /** The device has no tilt sensor. Remembered, so [retake] comes back here instead of to guidance. */
     fun onLevelSensorUnavailable() {
         liveCaptureUnavailable = CaptureState.LevelSensorUnavailable
         state = CaptureState.LevelSensorUnavailable

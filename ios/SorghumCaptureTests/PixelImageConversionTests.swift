@@ -2,6 +2,11 @@ import Shared
 import XCTest
 @testable import SorghumCapture
 
+/// Protects the one CVPixelBuffer to `PixelImage` conversion with a known 2x2 buffer (as
+/// CLAUDE.md requires for each converter): BGRA to RGB, row padding skipped, sensor landscape
+/// turned upright, region cropping and scaling. The Android counterpart for its own ARGB
+/// converter is app/src/test/.../camera/PixelImageConversionTest.kt; the inputs differ because
+/// the platform formats differ, but both pin the same upright RGB contract.
 final class PixelImageConversionTests: XCTestCase {
 
     /// 2 columns x 2 rows of BGRA, with 4 padding bytes per row like a real CVPixelBuffer.

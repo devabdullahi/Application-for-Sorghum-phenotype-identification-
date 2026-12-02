@@ -1,3 +1,5 @@
+"""Input quantization rounding parity with Kotlin and the logit step recorded for parity fixtures."""
+
 import numpy as np
 
 from sorghum_model.quantization import (

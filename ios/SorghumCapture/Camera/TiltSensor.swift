@@ -11,9 +11,13 @@ final class TiltSensor {
     /// Readings per second. Guidance only needs to feel responsive, not track fast motion.
     private static let updatesPerSecond = 30.0
 
+    /// False when the device lacks the motion sensors (and in the simulator); the shared flow
+    /// then reports the level sensor as unavailable.
     var isAvailable: Bool { motionManager.isDeviceMotionAvailable }
 
     /// Starts delivering tilt readings on the main thread, each with a monotonic timestamp in ms.
+    /// Main is the right queue here: readings are tiny and go straight to the shared flow,
+    /// whose guidance state has a single owner on main.
     func start(onTilt: @escaping (DeviceTilt, Int64) -> Void) {
         guard isAvailable else { return }
         motionManager.deviceMotionUpdateInterval = 1 / Self.updatesPerSecond
@@ -23,6 +27,7 @@ final class TiltSensor {
         }
     }
 
+    /// Stops updates; called when the capture screen disappears so no reading arrives unseen.
     func stop() {
         motionManager.stopDeviceMotionUpdates()
     }

@@ -16,6 +16,9 @@ from sorghum_model.manifest import ImageRecord
 
 
 class Split(Enum):
+    """Which part of the data a group belongs to. The values are the strings written in the
+    committed split manifests, so renaming one invalidates them."""
+
     TRAIN = "train"
     VALIDATION = "validation"
     TEST = "test"

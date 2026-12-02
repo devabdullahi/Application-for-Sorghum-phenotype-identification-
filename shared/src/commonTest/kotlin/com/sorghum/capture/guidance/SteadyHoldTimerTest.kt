@@ -3,6 +3,10 @@ package com.sorghum.capture.guidance
 import kotlin.test.assertEquals
 import kotlin.test.Test
 
+/**
+ * Protects the steady hold: READY only after the full hold time without interruption, and any
+ * other state or a reset starts it again. Timestamps are plain numbers because the caller owns the clock.
+ */
 class SteadyHoldTimerTest {
 
     private val timer = SteadyHoldTimer(holdDurationMillis = 800)

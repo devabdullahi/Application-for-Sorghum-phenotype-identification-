@@ -1,3 +1,14 @@
+// Package calibration: turns camera colours and pixels into measurements. Owns finding the
+// ColorChecker Classic Mini in its board slot (this file and ColourCardGrid.kt), the affine
+// colour correction fitted in linear sRGB (ColourCorrection.kt), the colour-space maths
+// (ColourSpace.kt) and pixels-per-mm from the patch pitch (ADR-0008).
+// Pipeline: after the quality check and species gate, before trait reading. No card found
+// means the photo is rejected (ARCHITECTURE.md section 4.3).
+// Depends on: imaging only. traits will depend on this package, never the reverse.
+// Callers: none in the app yet. The API stays internal until session wires it in; today only
+// the calibration tests call calibrateWithColourCard.
+// Read first: this file (calibrateWithColourCard and its result), then ColourCardSettings.kt.
+
 package com.sorghum.calibration
 
 import com.sorghum.imaging.NormalizedRect
@@ -113,6 +124,8 @@ internal fun calibrateWithColourCard(
     settings: ColourCardSettings = ColourCardSettings(),
 ): ColourCardCalibration {
     val region = cardRegion.toPixelRect(image)
+    // An edge profile compares each pixel with the one before it, so a region one pixel wide
+    // has no edges at all and cannot hold a grid.
     if (region.width < 2 || region.height < 2) return ColourCardCalibration.NotFound(CardNotFoundReason.NO_GRID)
     val columnProfile = edgeProfile(image, region, ProfileAxis.HORIZONTAL)
     val rowProfile = edgeProfile(image, region, ProfileAxis.VERTICAL)

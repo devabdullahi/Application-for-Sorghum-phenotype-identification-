@@ -178,6 +178,12 @@ def ranking_check(
     genebank_states = states_by_accession(photos)
 
     def readings(variant: str, split: Split) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+        """(trait id -> photos x catalogue-states floored readings, trait id -> per-photo mask of
+        readings that count) for one variant on one split.
+
+        "heads" reads every photo from the model's outputs; the oracle variants use GRIN's own
+        states, and a photo without a GRIN state for a trait skips that trait.
+        """
         split_photos = by_split[split]
         values, is_read = {}, {}
         for trait in variants[variant]:

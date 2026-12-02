@@ -924,36 +924,98 @@ uv run --extra export sorghum-model export --run-dir runs/species-v1 --version 1
 
 ## How the pieces fit
 
+Every command is a subcommand of `sorghum-model` (`sorghum_model/cli.py`). The CLI only
+parses arguments, wires modules together and prints reports; the rules live in the modules
+below. Modules are grouped by pipeline stage, in the order the stages run.
+
+**Shared by every stage**
+
 | Module | Job |
 |---|---|
+| `settings.py` | Every tunable value, with its reason and range checks |
 | `species_classes.py` | Class list, order, iNaturalist taxa, GBIF taxa and Commons categories |
 | `manifest.py` | One row per photo: path, class, licence, attribution, label provenance, sha256; licence policy |
 | `downloads.py` | User-Agent, request pacing, retries, resumable checksum-verified downloads |
-| `inat.py` | Research-grade iNaturalist photos |
-| `gbif.py` | Human-identified GBIF occurrence photos, per-photo licence check |
-| `commons.py` | Wikimedia Commons category photos, licence from `extmetadata` |
-| `flickr.py` | Flickr search photos for `no_plant` (needs `FLICKR_API_KEY`) |
-| `mendeley.py` | SorghumWeedDataset and Sorghum Disease Image Dataset |
-| `figshare.py` | GrainSet sorghum and maize kernel archives |
-| `dataset_layout.py` | Maps public-dataset files to `<class>/<group>/<file>` |
-| `local_import.py` | Folders of public-dataset or team photos; an annotator is required |
-| `splits.py` | Hash-based split by group; new photos never move an existing group |
-| `near_duplicates.py` | dHash near-duplicates across sources, merged into one group or dropped |
-| `label_review.py`, `bioclip_classifier.py` | BioCLIP 2 zero-shot review of unreviewed labels |
-| `ship_bar.py` | The export ship bar check |
-| `quantization.py` | Round-half-up input quantization and the logit step for parity fixtures |
 | `preprocessing.py` | EXIF upright, centre square crop, bilinear resize to 224 px |
-| `settings.py` | Every tunable value, with its reason and range checks |
-| `train.py` | Keras MobileNetV2, class-balanced weights, light augmentation, input cache, resume |
-| `training_history.py` | Per-epoch history that `train --resume` continues from |
-| `export.py` | INT8 conversion, float-vs-INT8 parity, temperature, threshold, fixtures |
-| `calibration.py` | Temperature fit, ECE, sorghum threshold choice |
-| `metadata.py` | Builds and validates `traits-vN.json` |
-| `model_bundle.py`, `bundle_export.py` | Structural merge of two INT8 models into one file with one output each; traits-v3 metadata and fixtures (ADR-0012) |
-| `cultivar_traits.py` | Per-accession trait labels from GRIN descriptors, exclusions, head states |
-| `trait_training.py`, `trait_export.py` | Multi-head trait model training, INT8 export, per-head temperature and R6 gate |
-| `trait_evaluation.py` | Trait head scores, baselines, the R6 gate, TFLite output matching |
-| `trait_ranking.py` | Offline naive Bayes over trait readings (race and accession ranking) |
+
+**1. Species photo sources** (one manifest per source, `manifests/species-<source>.csv`)
+
+| Module | Command | Job |
+|---|---|---|
+| `inat.py` | `inat-download` | Research-grade iNaturalist photos |
+| `gbif.py` | `gbif-download` | Human-identified GBIF occurrence photos, per-photo licence check |
+| `commons.py` | `commons-download` | Wikimedia Commons category photos, licence from `extmetadata` |
+| `flickr.py` | `flickr-download` | Flickr search photos for `no_plant` (needs `FLICKR_API_KEY`) |
+| `mendeley.py` | `mendeley-import` | SorghumWeedDataset and Sorghum Disease Image Dataset |
+| `figshare.py` | `figshare-import` | GrainSet sorghum and maize kernel archives |
+| `dataset_layout.py` | (used by the two above) | Maps public-dataset files to `<class>/<group>/<file>` |
+| `local_import.py` | `import-folder` | Folders of public-dataset or team photos; an annotator is required |
+| `label_review.py`, `bioclip_classifier.py` | `review-labels` | BioCLIP 2 zero-shot review of unreviewed labels |
+
+**2. Species split**
+
+| Module | Command | Job |
+|---|---|---|
+| `splits.py` | `split` | Hash-based split by group; new photos never move an existing group |
+| `near_duplicates.py` | `split` | dHash near-duplicates across sources, merged into one group or dropped |
+
+**3. Species training** (`train` extra, TensorFlow 2.20)
+
+| Module | Command | Job |
+|---|---|---|
+| `train.py` | `train` | Keras MobileNetV2, class-balanced weights, light augmentation, input cache, resume |
+| `training_history.py` | `train --resume` (also race and trait training) | Per-epoch history a resumed run continues from |
+
+**4. Quantization, export and bundle** (`export` extra, TensorFlow 2.17)
+
+| Module | Command | Job |
+|---|---|---|
+| `export.py` | `export` | INT8 conversion, float-vs-INT8 parity, temperature, threshold, fixtures |
+| `calibration.py` | `export` (and every export below) | Temperature fit, ECE, sorghum threshold choice |
+| `quantization.py` | `export` (and every export below) | Round-half-up input quantization and the logit step for parity fixtures |
+| `ship_bar.py` | `export` | The export ship bar check |
+| `metadata.py` | `export`, `bundle-heads` | Builds and validates `traits-vN.json` |
+| `model_bundle.py`, `bundle_export.py` | `bundle-heads` | Structural merge of two INT8 models into one file with one output each; traits-v3 metadata and fixtures (ADR-0012) |
+
+**5. Cultivar data: GRIN photos, descriptors and race labels**
+
+| Module | Command | Job |
+|---|---|---|
+| `grin.py` | `grin-download` | GRIN-Global image studies: parses study pages, downloads the photos |
+| `grin_descriptors.py` | `grin-descriptors` | Race and trait observations per accession and planting, mapped to IBPGR states; page cache |
+| `cultivar_manifest.py` | `grin-download`, `cultivar-split` | Cultivar manifest format, `accession_split` and `planting_split` |
+| `cultivar_races.py` | `cultivar-split` | One scored race per accession, or the reason it has none |
+| `cultivar_reconciliation.py` | `cultivar-split` | Summary that the split, GRIN listings and descriptors add up |
+| `frontiers_races.py` | `race-crosswalk` | Reads the Frontiers 2023 race panel (Table 1) |
+| `grin_accessions.py` | `race-crosswalk`, `core-shortlist` | Finds a GRIN accession by another genebank's number; reads its passport and seed availability |
+| `race_crosswalk.py` | `race-crosswalk` | Matches Frontiers samples to GRIN accessions and compares their races |
+| `race_label_cleaning.py` | `race-label-clean` | Confirmed-label rule and fallback weights for basic-race training (ADR-0013) |
+| `core_shortlist.py` | `core-shortlist` | Ranked core accessions per basic race to request as seed for the type test |
+
+**6. Race model** (train and export extras as above)
+
+| Module | Command | Job |
+|---|---|---|
+| `race_photos.py` | `race-train`, `race-export`, `bundle-heads` | Photos with a scored race, joined with their `accession_split` |
+| `race_training.py` | `race-train` | Race head on the traits-v2 backbone |
+| `race_export.py` | `race-export` | INT8 export, answer-rule choice on validation, one test scoring |
+| `race_evaluation.py` | `race-export`, `bundle-heads`, `trait-ranking` | Group answers ("unrecognized" allowed), coverage, selective accuracy, planting shortcut check |
+
+**7. Trait heads**
+
+| Module | Command | Job |
+|---|---|---|
+| `cultivar_traits.py` | `trait-labels`, `trait-train`, `trait-export`, `trait-ranking` | Per-accession trait labels from GRIN descriptors, exclusions, head states |
+| `trait_training.py` | `trait-train` | Multi-head trait model training |
+| `trait_export.py` | `trait-export` | INT8 export, per-head temperature and the R6 gate |
+| `trait_evaluation.py` | `trait-export` | Trait head scores, baselines, the R6 gate, TFLite output matching |
+| `trait_ranking.py` | `trait-ranking` | Offline naive Bayes over trait readings (race and accession ranking) |
+
+**8. External evaluation**
+
+| Module | Command | Job |
+|---|---|---|
+| `mfwd.py` | `mfwd-predict`, `mfwd-report` | Species gate on MFWD greenhouse trays, a dataset never trained on (domain shift) |
 
 ### Contract with `shared/`
 

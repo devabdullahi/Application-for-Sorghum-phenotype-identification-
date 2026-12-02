@@ -22,6 +22,9 @@ import kotlin.math.roundToInt
  * Cropping happens before rotating, so only the frame region is rotated and scaled. That
  * matters for full-resolution photos, which are large.
  *
+ * Runs on the caller's thread and does no I/O: the CameraX analysis executor for live frames,
+ * a background dispatcher for photos. Do not call it on the main thread for a full photo.
+ *
  * @param maxLongSidePixels the result is scaled down so its longer side is at most this.
  *   Pass [Int.MAX_VALUE] to keep full resolution.
  */

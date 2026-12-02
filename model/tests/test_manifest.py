@@ -1,3 +1,5 @@
+"""Species manifest: licence policy, required fields, round trips, merging and legacy label status."""
+
 import os
 
 import pytest

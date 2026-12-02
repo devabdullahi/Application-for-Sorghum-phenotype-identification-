@@ -2,11 +2,15 @@ import AVFoundation
 import Shared
 import os
 
+/// Why `CameraSession.start()` failed. `CaptureModel` maps each case to its own screen.
 enum CameraStartError: Error {
+    /// The user refused camera access; only the Settings app can change that.
     case permissionDenied
+    /// No back camera, or it could not be configured (for example another app holds it).
     case cameraUnavailable
 }
 
+/// Why `CameraSession.takePhoto()` failed.
 enum PhotoCaptureError: Error {
     /// The photo output reported an error or returned no pixels.
     case captureFailed(underlying: Error?)
@@ -23,7 +27,13 @@ enum PhotoCaptureError: Error {
 ///
 /// `@unchecked Sendable`: the session is configured and started only on `sessionQueue`, the
 /// analysis region is guarded by a lock, and `onCoverageMeasured` is set once before `start()`.
+///
+/// Queues: `sessionQueue` (serial) owns configuration, start/stop, zoom and photo requests,
+/// because those AVFoundation calls block. `analysisQueue` (serial) receives video frames; late
+/// frames are dropped there rather than buffered. Nothing here touches UI state.
 final class CameraSession: NSObject, @unchecked Sendable {
+    /// Exposed only so `CameraPreview` can attach its preview layer; configure it only through
+    /// this class, on `sessionQueue`.
     let captureSession = AVCaptureSession()
 
     /// Called on the main thread with the coverage of each analysed frame.
@@ -50,6 +60,8 @@ final class CameraSession: NSObject, @unchecked Sendable {
         super.init()
     }
 
+    /// Called by the preview on the main thread whenever its layout changes; safe from any
+    /// thread because the region is behind a lock.
     func updateAnalysisRegion(_ region: CGRect) {
         analysisRegion.withLock { $0 = region }
     }
@@ -62,6 +74,9 @@ final class CameraSession: NSObject, @unchecked Sendable {
 
     /// Takes an uncompressed BGRA photo in sensor orientation, like the live frames, so the same
     /// converter can crop and turn it upright.
+    ///
+    /// The request is made on `sessionQueue`; AVFoundation calls the delegate on its own queue,
+    /// where the continuation resumes. Callers must not assume they come back on main.
     func takePhoto() async throws -> CVPixelBuffer {
         try await withCheckedThrowingContinuation { continuation in
             sessionQueue.async {
@@ -129,10 +144,13 @@ final class CameraSession: NSObject, @unchecked Sendable {
     /// a reliable photo.
     private static let maxZoomFactor: CGFloat = 5
 
+    /// Stops the session on `sessionQueue` (stopRunning blocks). Safe to call from main.
     func stop() {
         sessionQueue.async { self.captureSession.stopRunning() }
     }
 
+    /// Runs on `sessionQueue`. Adds the back camera, the BGRA video output and the photo
+    /// output once; later calls (after a stop and restart) return early.
     private func configureSession() throws {
         guard captureSession.inputs.isEmpty else { return }
 
@@ -162,6 +180,10 @@ final class CameraSession: NSObject, @unchecked Sendable {
 }
 
 extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
+    /// Called on `analysisQueue` for each live frame. The frame is converted and measured
+    /// synchronously and never kept: `uprightPixelImage` locks the buffer and unlocks it with
+    /// `defer`, and the sample buffer is released when this returns. Only the small
+    /// `SampleCoverage` result is posted to main.
     func captureOutput(_ output: AVCaptureOutput,
                        didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
@@ -183,10 +205,13 @@ extension CameraSession: AVCaptureVideoDataOutputSampleBufferDelegate {
 private final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
     private let completion: (Result<CVPixelBuffer, Error>) -> Void
 
+    /// - Parameter completion: called once, on AVFoundation's delegate queue.
     init(completion: @escaping (Result<CVPixelBuffer, Error>) -> Void) {
         self.completion = completion
     }
 
+    /// The photo's pixels are BGRA because `takePhoto` asked for that format, so they can go
+    /// through the same conversion as live frames.
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         if let pixelBuffer = photo.pixelBuffer, error == nil {
             completion(.success(pixelBuffer))

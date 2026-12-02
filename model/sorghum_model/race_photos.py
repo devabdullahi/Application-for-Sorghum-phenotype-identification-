@@ -79,6 +79,7 @@ def race_class_names(photos: Sequence[RacePhoto]) -> tuple[str, ...]:
 
 
 def photos_in(photos: Sequence[RacePhoto], split: Split) -> list[RacePhoto]:
+    """The photos of one `accession_split`, in their original order."""
     return [photo for photo in photos if photo.split is split]
 
 

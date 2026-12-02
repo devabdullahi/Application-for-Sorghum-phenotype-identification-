@@ -28,6 +28,9 @@ class TiltSensor(context: Context) {
      * sensor listener when collection stops, so the sensor never runs in the background.
      *
      * Fails with [TiltSensorUnavailableException] if the device has no usable sensor.
+     *
+     * The listener is registered without a Handler, so readings arrive on the main looper;
+     * collect on the main thread so tilt and frame results reach the guidance from one thread.
      */
     fun tiltUpdates(): Flow<DeviceTilt> = callbackFlow {
         // TYPE_GRAVITY is the accelerometer with hand shake filtered out by the OS. Fall back to

@@ -1,3 +1,5 @@
+"""Model input preprocessing (EXIF upright, centre square crop) that must match `shared/`."""
+
 import numpy as np
 from PIL import Image
 

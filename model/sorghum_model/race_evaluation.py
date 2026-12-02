@@ -80,6 +80,7 @@ class RaceEvaluation:
 
     @property
     def coverage(self) -> float:
+        """Share of photos given a group (0-1); 0 for an empty split."""
         return self.answered_count / self.photo_count if self.photo_count else 0.0
 
     @property
@@ -94,6 +95,7 @@ class RaceEvaluation:
 
     @property
     def mean_group_size(self) -> float:
+        """Mean number of races per returned group, over answered photos only."""
         return self.group_size_total / self.answered_count if self.answered_count else 0.0
 
 
@@ -307,16 +309,23 @@ class BasicRaceEvaluation:
 
     @property
     def coverage(self) -> float:
+        """Share of photos given a group (0-1); 0 for an empty split."""
         return self.answered_count / self.photo_count if self.photo_count else 0.0
 
     @property
     def selective_accuracy(self) -> float:
+        """Basic-race hits over answered photos (0-1)."""
         return self.hit_count / self.answered_count if self.answered_count else 0.0
 
 
 def evaluate_basic_races(
     true_races: Sequence[str], probabilities: np.ndarray, races: Sequence[str], settings: RaceEvaluationSettings
 ) -> BasicRaceEvaluation:
+    """Scores one split at the basic-race level; row i of `probabilities` is photo i.
+
+    Uses the same `returned_group` rule as `evaluate_races`, so coverage matches it exactly;
+    only what counts as a hit is more lenient (see `BasicRaceEvaluation`).
+    """
     answered = hits = 0
     for true_race, row in zip(true_races, probabilities, strict=True):
         group = returned_group(row, races, settings)
@@ -346,6 +355,10 @@ class PlantingCheck:
 
     @property
     def gain_over_baseline(self) -> float:
+        """Model selective accuracy minus the planting baseline's accuracy (both 0-1).
+
+        Near zero or below means the model does no better than knowing the planting.
+        """
         return self.selective_accuracy - self.planting_baseline_accuracy
 
 

@@ -33,7 +33,8 @@ class BundledSpeciesModel private constructor(
          * (ARCHITECTURE.md section 4.3). Why it is null goes to logcat.
          *
          * Reads and memory-maps assets, so it does disk I/O; the files are small and loaded
-         * once per screen.
+         * once per screen. Today it is called from the [com.sorghum.capture.ui.CaptureViewModel]
+         * constructor, on the main thread.
          */
         fun load(assets: AssetManager): BundledSpeciesModel? {
             val assetFileNames = assets.list("")?.toList().orEmpty()

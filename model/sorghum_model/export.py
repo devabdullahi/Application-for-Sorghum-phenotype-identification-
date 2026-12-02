@@ -297,6 +297,8 @@ def convert_to_int8(model: keras.Model, representative_images: np.ndarray) -> by
     """
 
     def representative_dataset():
+        """Yields one (1, size, size, 3) float32 batch per training photo, 0-255 pixels, from
+        which the converter picks each activation's INT8 range."""
         for image in representative_images:
             yield [image[np.newaxis].astype(np.float32)]
 

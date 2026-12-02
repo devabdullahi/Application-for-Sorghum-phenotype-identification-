@@ -4,10 +4,17 @@ import SwiftUI
 
 /// Shows the live camera feed full-screen and tells the camera session where the target frame
 /// falls inside the video frames.
+///
+/// All of this runs on the main thread, like every UIKit view. The region it reports is handed
+/// to `CameraSession.updateAnalysisRegion(_:)`, which guards it with a lock for the analysis queue.
 struct CameraPreview: UIViewRepresentable {
+    /// The running session to show; owned by `CaptureModel`, never started or stopped here.
     let camera: CameraSession
+    /// The shared frame geometry; its on-screen rect is the one `CaptureScreen` draws.
     let targetFrame: TargetFrame
 
+    /// Creates the preview once. SwiftUI must keep this view alive while a photo is checked:
+    /// attaching the session to a new preview layer blocks the main thread (see `CaptureScreen`).
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
         view.previewLayer.session = camera.captureSession
@@ -21,10 +28,13 @@ struct CameraPreview: UIViewRepresentable {
         return view
     }
 
+    /// The pinch handler lives as long as the view, since gesture recognizers hold targets weakly.
     func makeCoordinator() -> PinchToZoom {
         PinchToZoom(camera: camera)
     }
 
+    /// Keeps the view's target frame current. It is fixed by the shared settings today, so in
+    /// practice the region is re-reported only on layout and when the session starts.
     func updateUIView(_ view: PreviewView, context: Context) {
         view.targetFrame = targetFrame
     }
@@ -36,10 +46,13 @@ final class PinchToZoom: NSObject {
     private let camera: CameraSession
     private var zoomFactorAtPinchStart: CGFloat = 1
 
+    /// - Parameter camera: the session whose zoom the pinch changes.
     init(camera: CameraSession) {
         self.camera = camera
     }
 
+    /// Called on the main thread by the gesture recognizer. `setZoomFactor` hops to the
+    /// session queue itself, so the gesture never waits on the camera.
     @objc func pinchChanged(_ pinch: UIPinchGestureRecognizer) {
         switch pinch.state {
         case .began:
@@ -52,13 +65,18 @@ final class PinchToZoom: NSObject {
     }
 }
 
+/// A UIView backed by `AVCaptureVideoPreviewLayer`, so the layer resizes with the view and can
+/// convert screen rects into the video buffer's coordinates.
 final class PreviewView: UIView {
     /// Set by `CameraPreview` right after creation; nil only before that.
     var targetFrame: TargetFrame?
+    /// Receives the target frame in buffer fractions (origin top-left of the sensor-oriented
+    /// buffer) on the main thread, after each layout and after the session starts.
     var onAnalysisRegionChanged: ((CGRect) -> Void)?
 
     override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
 
+    /// The view's own layer, typed.
     var previewLayer: AVCaptureVideoPreviewLayer {
         // Safe: layerClass guarantees the layer type.
         layer as! AVCaptureVideoPreviewLayer
@@ -85,6 +103,8 @@ final class PreviewView: UIView {
         reportAnalysisRegion()
     }
 
+    /// The notification is posted on the camera's session queue, not main; layer and layout
+    /// work must happen on main.
     @objc private func sessionDidStartRunning() {
         DispatchQueue.main.async { self.reportAnalysisRegion() }
     }

@@ -1,3 +1,5 @@
+"""Temperature fitting, ECE and the sorghum threshold choice that `export` writes into the metadata."""
+
 import numpy as np
 import pytest
 

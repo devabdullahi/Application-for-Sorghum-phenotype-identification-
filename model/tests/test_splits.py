@@ -1,3 +1,5 @@
+"""Grouped, salted, deterministic split assignment and the split manifest round trip."""
+
 from collections import Counter
 
 import pytest

@@ -1,3 +1,5 @@
+"""Cross-source near-duplicate handling at split time: merged groups, dropped conflicts, exempt sources."""
+
 from conftest import make_record
 from sorghum_model.near_duplicates import load_hashes, resolve_near_duplicates
 

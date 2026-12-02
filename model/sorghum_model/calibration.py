@@ -41,6 +41,8 @@ def fit_temperature(logits: np.ndarray, labels: np.ndarray) -> float:
     """
     if len(logits) == 0:
         raise ValueError("need at least one validation example to fit a temperature")
+    # 1/phi (about 0.618): each step keeps this share of the bracket, so it shrinks by the
+    # same factor every iteration and `_SEARCH_ITERATIONS` fixes the final precision.
     golden = (np.sqrt(5) - 1) / 2
     low, high = _MIN_INVERSE_TEMPERATURE, _MAX_INVERSE_TEMPERATURE
     for _ in range(_SEARCH_ITERATIONS):

@@ -53,6 +53,7 @@ class LabelTier(Enum):
 
     @property
     def rank(self) -> int:
+        """Sort key: 0 for the best-supported tier, following declaration order."""
         return list(LabelTier).index(self)
 
 
@@ -121,6 +122,9 @@ def accession_availability(rows: Iterable[StudyRosterRow]) -> dict[str, bool]:
 
 
 def label_tier(passport: AccessionPassport) -> LabelTier:
+    """The best tier the accession's race label reaches: Frontiers agreement beats two GRIN
+    plantings, which beat one. Only CORROBORATED and REPEATED count as confirmed labels
+    (protocol 5.2), which is what makes an accession test-eligible."""
     if passport.frontiers is not None and passport.frontiers.race_comparison == RaceComparison.SAME.value:
         return LabelTier.CORROBORATED
     if passport.race_studies >= 2:

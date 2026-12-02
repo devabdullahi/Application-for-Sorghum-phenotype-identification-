@@ -98,6 +98,11 @@ def write_cultivar_manifest(records: list[CultivarImageRecord], path: Path) -> N
 
 
 def read_cultivar_manifest(path: Path) -> list[CultivarImageRecord]:
+    """Reads a cultivar manifest CSV (`CULTIVAR_MANIFEST_COLUMNS`, UTF-8) in file order.
+
+    Each row is validated by `CultivarImageRecord`, so a disallowed licence or an empty
+    required field raises ValueError.
+    """
     with path.open(newline="", encoding="utf-8") as file:
         return [CultivarImageRecord(**row) for row in csv.DictReader(file)]
 
@@ -131,6 +136,7 @@ def assign_planting_splits(records: list[CultivarImageRecord], salt: str) -> dic
     for accession, plantings in plantings_by_accession.items():
         ordered = sorted(plantings, key=lambda planting: _stable_hash(f"{salt}:{accession}:{planting}"))
         for index, planting in enumerate(ordered):
+            # Training keeps at least one planting: test needs two plantings, validation three.
             if len(ordered) >= 2 and index == 0:
                 split = Split.TEST
             elif len(ordered) >= 3 and index == 1:

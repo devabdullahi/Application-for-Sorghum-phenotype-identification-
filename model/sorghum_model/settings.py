@@ -369,6 +369,7 @@ class CoreShortlistSettings:
 
     @property
     def core_accessions_per_race(self) -> int:
+        """Accessions in one race's core, alternates not included (150 with the defaults)."""
         return self.development_per_race + self.test_per_race
 
 

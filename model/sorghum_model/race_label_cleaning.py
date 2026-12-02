@@ -102,6 +102,11 @@ class TrainingLabelRow:
 
     @property
     def is_confirmed(self) -> bool:
+        """True for a corroborated or repeated basic-race label (no exclusion reason).
+
+        Not the same as being trained on: under the fallback, a single-observation row is
+        unconfirmed but still has a training weight above 0.
+        """
         return not self.exclusion
 
 
@@ -125,6 +130,7 @@ class CleanedLabels:
 
     @property
     def uses_fallback(self) -> bool:
+        """True when any race is short, so single-observation labels are kept at a reduced weight."""
         return bool(self.short_races)
 
 

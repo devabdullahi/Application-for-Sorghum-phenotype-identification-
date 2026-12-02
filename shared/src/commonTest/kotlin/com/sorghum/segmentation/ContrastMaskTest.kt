@@ -9,6 +9,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/**
+ * Protects the board-contrast detector for panicles and grain: the board colour from the
+ * border band, the colour-distance threshold at, below and above its value, the confidence
+ * ramp, and the settings checks.
+ */
 class ContrastMaskTest {
 
     private val settings = ContrastMaskSettings()

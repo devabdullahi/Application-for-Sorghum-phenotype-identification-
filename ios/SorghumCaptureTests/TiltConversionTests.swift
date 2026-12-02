@@ -4,6 +4,10 @@ import XCTest
 @testable import SorghumCapture
 
 /// Core Motion gravity points toward the earth; the shared convention is Android's (pointing up).
+///
+/// Protects the Core Motion to `DeviceTilt` sign flip in `TiltSensor`. Mirrors the cases of the
+/// shared `DeviceTiltTest` (shared/src/commonTest/.../capture/guidance/DeviceTiltTest.kt) with
+/// gravity given the iOS way round, so both platforms read the same tilt for the same pose.
 final class TiltConversionTests: XCTestCase {
     private let tolerance: Float = 0.01
 

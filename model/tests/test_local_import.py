@@ -1,3 +1,5 @@
+"""Folder import of team or dataset photos: grouping by subfolder, required annotator, data-root containment."""
+
 import pytest
 from PIL import Image
 

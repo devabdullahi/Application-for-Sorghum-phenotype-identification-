@@ -17,6 +17,10 @@ struct BufferRegion: Equatable {
 /// photos alike. The region is scaled down with filtering (vImage, like Android's filtered
 /// Bitmap scaling) so its longer side is at most `maxLongSide`, then turned upright.
 /// Returns nil if the region does not overlap the buffer.
+///
+/// Thread: any. Live frames call it on the camera's analysis queue and photos on a background
+/// task. The buffer is locked read-only only for the duration of the call (`defer` unlocks it
+/// on every path), so the returned image never points into camera memory.
 func uprightPixelImage(of pixelBuffer: CVPixelBuffer, in region: CGRect, maxLongSide: Int) -> PixelImage? {
     let bufferWidth = CVPixelBufferGetWidth(pixelBuffer)
     let bufferHeight = CVPixelBufferGetHeight(pixelBuffer)

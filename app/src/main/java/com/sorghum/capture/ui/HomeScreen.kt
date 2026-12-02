@@ -34,9 +34,14 @@ private enum class HomeTab(@param:StringRes val label: Int, @param:DrawableRes v
 /**
  * The app's top level: a bottom bar with History, Capture and Settings. Capture is selected on
  * launch because photographing a sample is the main task.
+ *
+ * The [CaptureViewModel] is created here, scoped to the activity, and passed down, so the
+ * Capture and History tabs share one instance: History survives tab switches and activity
+ * recreation, while the camera itself lives only inside the Capture tab.
  */
 @Composable
 fun HomeScreen(captureViewModel: CaptureViewModel = viewModel()) {
+    // Saveable so the chosen tab survives the activity being recreated (e.g. a theme change).
     var selectedTab by rememberSaveable { mutableStateOf(HomeTab.CAPTURE) }
     val history by captureViewModel.history.collectAsStateWithLifecycle()
 

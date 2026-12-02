@@ -98,6 +98,7 @@ def get_json(url: str, params: dict | None = None) -> dict:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
 
     def fetch() -> dict:
+        """One attempt; `_with_retries` repeats it on transient errors."""
         with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             return json.load(response)
 
@@ -114,6 +115,7 @@ def get_text(url: str, timeout_seconds: float = REQUEST_TIMEOUT_SECONDS) -> str:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
 
     def fetch() -> str:
+        """One attempt; `_with_retries` repeats it on transient errors."""
         with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
             return response.read().decode("utf-8", errors="replace")
 

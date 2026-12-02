@@ -1,3 +1,5 @@
+"""Species class list invariants: sorghum first, Johnson grass a look-alike, no taxon in two classes."""
+
 import pytest
 
 from sorghum_model.species_classes import SPECIES_CLASSES, SpeciesGroup, species_class

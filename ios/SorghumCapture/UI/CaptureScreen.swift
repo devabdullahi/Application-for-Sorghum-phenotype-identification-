@@ -11,13 +11,20 @@ private enum Destination: Hashable {
 /// The app's root: live camera with guidance, the result of each check, and navigation to the
 /// history and settings. Renders `CaptureModel.state` and forwards taps; every capture decision
 /// is the shared core's.
+///
+/// Owns the one `CaptureModel` for the app's lifetime (`@State`), so the camera session, shared
+/// flow and history survive navigation to History and Settings and back.
 struct CaptureScreen: View {
+    /// The adapter to the shared capture flow; the only source of what this screen shows.
     @State private var model = CaptureModel()
+    /// Navigation stack for the top-bar destinations; empty while the camera is showing.
     @State private var path: [Destination] = []
     /// The photo-library pick in progress; cleared once its image is handed to the model.
     @State private var pickedPhoto: PhotosPickerItem?
+    /// Opens the app's page in the system Settings app when camera access was denied.
     @Environment(\.openURL) private var openURL
 
+    /// Camera, result or status message, with the top bar and navigation around it.
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
@@ -56,6 +63,8 @@ struct CaptureScreen: View {
         }
     }
 
+    /// One branch per `CaptureScreenState`. The state is decided by the shared flow and mapped
+    /// in `CaptureModel.publishState()`; this switch only picks the view for it.
     @ViewBuilder
     private var content: some View {
         switch model.state {
@@ -116,6 +125,7 @@ struct CaptureScreen: View {
 
     // MARK: Top bar
 
+    /// History, the live instruction and Settings. Shown on every screen except the result.
     private var topBar: some View {
         HStack(spacing: 12) {
             Button { path.append(.history) } label: {
@@ -151,6 +161,8 @@ struct CaptureScreen: View {
 
     // MARK: Live camera
 
+    /// Preview, target frame, legibility gradient, coverage readout and shutter. Shown both
+    /// while guiding and while a photo is checked (then without guidance or coverage).
     private var liveCamera: some View {
         let guidance: GuidanceState?
         let coverage: SampleCoverage?
@@ -205,6 +217,7 @@ struct CaptureScreen: View {
         }
     }
 
+    /// Library button, shutter, and a spacer the library button's size.
     private func captureControls(isChecking: Bool, isAligned: Bool) -> some View {
         HStack {
             libraryButton(isEnabled: !isChecking)
@@ -229,6 +242,7 @@ struct CaptureScreen: View {
         .accessibilityLabel("Choose photo from library")
     }
 
+    /// The full-width library picker offered when live capture cannot run.
     private var libraryPickerButton: some View {
         PhotosPicker(selection: $pickedPhoto, matching: .images) {
             Label("Choose from library", systemImage: "photo.on.rectangle")
@@ -237,6 +251,7 @@ struct CaptureScreen: View {
     }
 
     /// Green once the user is aligned, orange when the sample is cut off, white otherwise.
+    /// Only a colour for a state the shared guidance already decided; no reading is compared here.
     private func frameTone(for guidance: GuidanceState?) -> Tone {
         switch guidance {
         case .holdSteady, .ready: .positive
@@ -245,6 +260,7 @@ struct CaptureScreen: View {
         }
     }
 
+    /// Whether the result screen is up, which hides the top bar.
     private var isShowingResult: Bool {
         if case .result = model.state { true } else { false }
     }
@@ -252,9 +268,12 @@ struct CaptureScreen: View {
 
 /// The single live instruction, with a dot in its tone so the state reads before the words do.
 private struct GuidancePill: View {
+    /// The wording of the shared guidance state (`guidanceWording(_:)`).
     let message: String
     let tone: Tone
 
+    /// Fades between messages rather than sliding, since the instruction can change several
+    /// times a second as the phone moves. Marked as updating frequently for VoiceOver.
     var body: some View {
         HStack(spacing: 10) {
             Circle()
@@ -280,11 +299,14 @@ private struct GuidancePill: View {
 /// Dims everything outside the target frame and marks its corners, so the area that is
 /// analysed is unmistakable. The corners take the guidance tone.
 private struct TargetFrameOverlay: View {
+    /// The target frame in this view's points, from `TargetFrame.rect(in:)`.
     let frameRect: CGRect
     let tone: Tone
 
+    /// Points. Shared by the dimmed cut-out and the corner marks so their curves line up.
     private static let cornerRadius: CGFloat = 16
 
+    /// Dimmed surround with the frame cut out, and the four corners on top.
     var body: some View {
         ZStack {
             // Even-odd fill leaves a hole where the frame is.
@@ -306,10 +328,12 @@ private struct TargetFrameOverlay: View {
 
 /// The four rounded corners of a rectangle, without the edges between them.
 private struct FrameCorners: Shape {
+    /// Must match the cut-out's corner radius in `TargetFrameOverlay`.
     let cornerRadius: CGFloat
     /// How far each corner's arms reach along the edges.
     private let armLength: CGFloat = 32
 
+    /// Four separate sub-paths, one per corner: an arm, a curve, then the other arm.
     func path(in rect: CGRect) -> Path {
         var path = Path()
         let r = cornerRadius
@@ -341,10 +365,14 @@ private struct FrameCorners: Shape {
 /// Takes the photo by hand. Guidance still captures on its own when everything is aligned; the
 /// ring turns green then, and a spinner shows while the photo is checked.
 private struct ShutterButton: View {
+    /// A photo is being checked: the button is disabled and shows a spinner.
     let isChecking: Bool
+    /// Guidance reports the user aligned (hold steady or ready): the ring turns green.
     let isAligned: Bool
+    /// Asks the model to capture now (`CaptureModel.captureNow()`).
     let action: () -> Void
 
+    /// Ring and filled disc, like the system Camera shutter.
     var body: some View {
         Button(action: action) {
             ZStack {
@@ -369,6 +397,7 @@ private struct ShutterButton: View {
 
 /// A quick, springy press so the shutter feels physical.
 private struct ShutterPressStyle: ButtonStyle {
+    /// Shrinks the label while pressed and springs back on release.
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
@@ -378,11 +407,15 @@ private struct ShutterPressStyle: ButtonStyle {
 
 /// A full-screen message for states where the camera cannot run, with one action.
 private struct StatusMessage<Action: View>: View {
+    /// SF Symbol name for the icon above the title.
     let systemImage: String
     let title: String
+    /// What happened and what the user can do instead.
     let detail: String
+    /// The single way forward, pinned to the bottom of the screen.
     @ViewBuilder let action: Action
 
+    /// Icon, title and detail centred, with the action at the bottom within thumb reach.
     var body: some View {
         VStack(spacing: 20) {
             Spacer()

@@ -4,6 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
+/**
+ * Protects the [PixelImage] byte layout (row-major, R G B, unsigned) that every platform
+ * converter writes. The converters themselves are tested in
+ * ios/SorghumCaptureTests/PixelImageConversionTests.swift and the Android PixelImageConversionTest.kt.
+ */
 class PixelImageTest {
 
     @Test

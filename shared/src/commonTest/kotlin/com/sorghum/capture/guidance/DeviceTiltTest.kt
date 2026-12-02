@@ -8,6 +8,11 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * Protects the shared tilt convention (CLAUDE.md, DeviceTilt) from Android-style gravity,
+ * which points out of the screen when the phone lies flat. The iOS side, Core Motion converted
+ * into this convention, is ios/SorghumCaptureTests/TiltConversionTests.swift.
+ */
 class DeviceTiltTest {
 
     private val gravity = 9.81f

@@ -4,6 +4,7 @@ import com.sorghum.imaging.PixelImage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** Protects the ARGB-to-RGB channel order and pixel layout of the app's only `PixelImage` converter. */
 class PixelImageConversionTest {
 
     @Test

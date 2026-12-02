@@ -1,3 +1,5 @@
+"""iNaturalist research-grade selection: allowed licences, paging, observer grouping and per-observation caps."""
+
 from sorghum_model import inat
 from sorghum_model.inat import select_photos
 

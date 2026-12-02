@@ -3,8 +3,12 @@ import SwiftUI
 /// Every photo checked since the app was opened, newest first, as a plain list; a row opens the
 /// full result. Records live in memory only, so the footer says they go when the app closes.
 struct HistoryScreen: View {
+    /// `CaptureModel.history`, newest first. Passed in rather than read from the model so this
+    /// screen stays a plain renderer with no access to the capture flow.
     let records: [CaptureRecord]
 
+    /// The empty state, or the list of records. Rows reuse `ResultScreen` so a past result
+    /// looks exactly like it did right after capture, with its time added.
     var body: some View {
         Group {
             if records.isEmpty {
@@ -18,6 +22,7 @@ struct HistoryScreen: View {
                     Section {
                         ForEach(records) { record in
                             NavigationLink {
+                                // No scan reveal here: the reveal belongs to a fresh capture.
                                 ResultScreen(record: record, showsTimestamp: true)
                                     .toolbarBackground(.hidden, for: .navigationBar)
                             } label: {
@@ -40,10 +45,14 @@ struct HistoryScreen: View {
 
 /// Thumbnail, verdict and time: enough to find a photo again without opening it.
 private struct HistoryRow: View {
+    /// The checked photo this row summarises.
     let record: CaptureRecord
 
+    /// Points. Large enough to recognise the sample, small enough to keep rows compact.
     private static let thumbnailSize: CGFloat = 56
 
+    /// Headline and tone come from `CaptureWording`, the same wording the result screen uses,
+    /// so a row never disagrees with the result it opens.
     var body: some View {
         let wording = record.verdict.wording
         HStack(spacing: 14) {
@@ -74,6 +83,8 @@ private struct HistoryRow: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The photo, or a placeholder when it could not be turned into an image
+    /// (`CaptureRecord.photo` is nil), so every row keeps the same layout.
     @ViewBuilder
     private var thumbnail: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.thumbnailCornerRadius, style: .continuous)

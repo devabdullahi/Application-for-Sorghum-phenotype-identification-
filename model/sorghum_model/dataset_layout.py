@@ -59,6 +59,8 @@ def sorghum_weed_path(entry_name: str, images_per_group: int) -> str | None:
     our own grouped split decides where each group goes.
     """
     path = PurePosixPath(entry_name)
+    # The two folders above the file carry the authors' split and the class; shallower
+    # entries are not photos of the classification set.
     if not _is_photo(path) or len(path.parts) < 3:
         return None
     author_split, class_folder = path.parts[-3], path.parts[-2]

@@ -4,6 +4,10 @@ import kotlin.test.assertEquals
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
+/**
+ * Protects the target frame geometry: centred, the requested aspect ratio kept, and shrunk to
+ * fit rather than overflowing a preview that is too short.
+ */
 class TargetFrameTest {
 
     private val tolerance = 0.0001f

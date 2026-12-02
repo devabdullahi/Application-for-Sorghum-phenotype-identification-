@@ -1,3 +1,15 @@
+// Package reasoning: from trait estimates to cultivar matches. Owns the cultivar tables
+// (CultivarTables.kt, read and floored from cultivars-vN.json by CultivarTablesParser.kt), the
+// naive Bayes ranking, the decision (top matches, a group, or "unrecognized"), the explanation,
+// and correctTrait, which re-runs reasoning from the stored estimates.
+// Pipeline: the last step, after traits. It never sees pixels, which is why a user correction
+// can re-run this package alone.
+// Depends on: traits only (plus kotlinx.serialization). Must not import imaging, segmentation
+// or calibration.
+// Callers: none in the app yet. session will call identifyCultivar and correctTrait, and each
+// platform will implement the CultivarTableSource port to read the bundled file.
+// Read first: CultivarTables.kt (the data), then this file.
+
 package com.sorghum.reasoning
 
 import com.sorghum.traits.TraitCatalogue

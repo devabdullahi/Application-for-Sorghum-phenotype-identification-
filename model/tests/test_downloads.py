@@ -1,3 +1,5 @@
+"""Request pacing, retries, User-Agent, and resumable checksum-verified file downloads."""
+
 import hashlib
 import io
 import urllib.error

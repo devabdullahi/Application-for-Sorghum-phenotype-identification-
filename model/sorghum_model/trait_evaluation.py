@@ -45,6 +45,7 @@ class TraitEvaluation:
 
     @property
     def accuracy(self) -> float:
+        """Top-1 accuracy over all scored photos (0-1); 0 for an empty split."""
         return self.correct_count / self.photo_count if self.photo_count else 0.0
 
     @property

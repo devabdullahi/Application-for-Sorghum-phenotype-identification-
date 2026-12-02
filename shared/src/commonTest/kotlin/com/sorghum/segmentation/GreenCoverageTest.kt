@@ -9,14 +9,20 @@ import kotlin.test.assertTrue
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
+/**
+ * Protects the excess-green leaf detector: which colours count as plant, the coverage and
+ * edge-band fractions that guidance and the quality check decide on, and the confidence ramp.
+ */
 class GreenCoverageTest {
 
     private val settings = GreenDetectionSettings()
     private val tolerance = 0.0001f
 
+    // Excess green (2*140 - 60 - 50) / 250 = 0.68: well past the 0.3 full-confidence level.
     private val leafGreen = Rgb(60, 140, 50)
     private val whiteBoard = Rgb(230, 230, 225)
     private val brownBoard = Rgb(120, 90, 60)
+    // Greenish, but its brightness sum (30) is below minBrightnessSum (60): sensor noise in shadow.
     private val darkGreenNoise = Rgb(5, 20, 5)
 
     // Excess green (2*120 - 100 - 80) / 300 = 0.2: halfway between the 0.1 threshold and 0.3.
