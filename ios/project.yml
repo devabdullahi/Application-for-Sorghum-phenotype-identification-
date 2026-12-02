@@ -3,9 +3,9 @@
 #   cd ios && xcodegen generate && pod install && open SorghumCapture.xcworkspace
 #
 # Species model: the only place for versioned model files is SorghumCapture/Resources/Models/.
-# The real traits-vN.tflite and traits-vN.json are to be committed there (plain git, about
-# 1-2 MB) once traits-v1 exists, so every checkout bundles the model and the R7 parity test
-# runs. Install an export with
+# The real traits-vN.tflite and traits-vN.json are committed there (plain git, about 1-2 MB;
+# traits-v3 today), so every checkout bundles the model and the R7 parity test runs. Install an
+# export with
 #   ios/scripts/install-species-model.sh <export-dir>
 # which checks that traits-vN.tflite and traits-vN.json share N, replaces the old version and
 # regenerates the project. The app loads the highest N it finds (BundledSpeciesModel).
@@ -18,6 +18,7 @@ options:
     iOS: "17.0"
 settings:
   base:
+    # Swift 5 language mode (not Swift 6 strict concurrency); the compiler itself is current.
     SWIFT_VERSION: "5.0"
     # Set your team in Xcode (Signing & Capabilities) to run on a physical iPhone.
     CODE_SIGN_STYLE: Automatic
@@ -34,12 +35,15 @@ targets:
       - path: SorghumCapture/Resources/Models
         buildPhase: resources
         includes: ["traits-v*.tflite", "traits-v*.json"]
-        # Missing until traits-v1 is committed; the app then runs without the species check.
+        # Optional so a checkout without a model still builds; the app then runs without the
+        # species check and says so (ARCHITECTURE.md section 4.3).
         optional: true
     preBuildScripts:
       # Builds the shared Kotlin core (shared/) as Shared.framework for the current SDK and
       # configuration. Gradle needs a JDK; Xcode does not inherit the shell's JAVA_HOME.
       - name: Build shared Kotlin framework
+        # Run on every build: Xcode cannot see Kotlin sources, so it cannot tell when the
+        # framework is stale. Gradle's own up-to-date check keeps unchanged builds fast.
         basedOnDependencyAnalysis: false
         script: |
           export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home)}"
@@ -56,8 +60,11 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Sorghum Capture
         INFOPLIST_KEY_NSCameraUsageDescription: Camera access is needed to photograph samples.
+        # Portrait only: the tilt conversion and the buffer rotation in PixelImageConversion
+        # assume it. No network or ATS keys belong here; the app is offline by design.
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # iPhone only.
         TARGETED_DEVICE_FAMILY: "1"
   SorghumCaptureTests:
     type: bundle.unit-test
@@ -80,7 +87,10 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+        # Tests import Shared directly, so they need the same search path as the app; they do
+        # not link it again because they run inside the app (TEST_HOST below).
         FRAMEWORK_SEARCH_PATHS: [$(inherited), $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)]
+        # Hosted in the app: tests use @testable import, the app's pods and the bundled model.
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/SorghumCapture.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SorghumCapture
         BUNDLE_LOADER: $(TEST_HOST)
 schemes:

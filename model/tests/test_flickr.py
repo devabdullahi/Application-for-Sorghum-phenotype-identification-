@@ -1,3 +1,5 @@
+"""Flickr `no_plant` search: API key handling, licence filter, owner grouping and paging."""
+
 import pytest
 
 from sorghum_model import flickr

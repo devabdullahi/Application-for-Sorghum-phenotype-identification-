@@ -6,6 +6,7 @@ platform :ios, '17.0'
 project 'SorghumCapture.xcodeproj'
 
 target 'SorghumCapture' do
+  # Builds pods as frameworks, so Swift code can `import TensorFlowLite` as a module.
   use_frameworks!
   # Exact version: the parity test compares this runtime's outputs with Android's (risk R7).
   pod 'TensorFlowLiteSwift', '2.17.0'

@@ -10,6 +10,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/**
+ * Protects the affine colour-correction fit in linear sRGB: known casts are undone exactly,
+ * patches too alike to constrain a fit are refused, delta E scores the fit, and corrected
+ * values are clamped to 0..1.
+ */
 class ColourCorrectionTest {
 
     private val reference = ColorCheckerClassicMini.referenceLinearRgb

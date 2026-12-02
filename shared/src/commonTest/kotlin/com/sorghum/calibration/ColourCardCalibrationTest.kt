@@ -12,10 +12,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
+/**
+ * Protects finding the colour card and trusting its fit: every 90° rotation, the hint region,
+ * occluded or cut-off cards, and each [ColourCardSettings] threshold at and either side of its
+ * value. Photos are drawn by SyntheticCard.kt, so the true patch positions are known.
+ */
 class ColourCardCalibrationTest {
 
     private val wholeImage = NormalizedRect(0f, 0f, 1f, 1f)
     private val defaultCard = SyntheticCard()
+    // The default card is 156x108 px at (30, 40), so 240x200 leaves plain board on every side.
     private val defaultPhoto = renderCardPhoto(240, 200, defaultCard)
 
     private fun calibrate(

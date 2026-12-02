@@ -12,7 +12,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sorghum.capture.R
 
-/** The Settings tab. Empty for now; only the title is shown. */
+/**
+ * The Settings tab. Empty for now; only the title is shown.
+ *
+ * A placeholder so the bottom bar already has its final tabs. Do not add tunables here: thresholds
+ * belong in the shared `*Settings` data classes, not in user-facing toggles on one platform.
+ */
 @Composable
 fun SettingsScreen() {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {

@@ -19,6 +19,9 @@ data class NormalizedRect(val left: Float, val top: Float, val right: Float, val
 
 /** A rectangle in pixels. [right] and [bottom] are exclusive, matching android.graphics.Rect. */
 data class PixelRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    /** Width in pixels; no + 1, because [right] is exclusive. */
     val width: Int get() = right - left
+
+    /** Height in pixels; no + 1, because [bottom] is exclusive. */
     val height: Int get() = bottom - top
 }

@@ -33,6 +33,7 @@ class SearchHit:
 
     @property
     def is_sorghum(self) -> bool:
+        """True for any *Sorghum* taxon; the fuzzy search also returns other crops."""
         return self.taxon.startswith(SORGHUM_GENUS)
 
 
@@ -81,10 +82,12 @@ def normalized_number(number: str) -> str:
 
 
 def search_url(query: str) -> str:
+    """GRIN's public search page URL for `query` (URL-encoded); the page is HTML."""
     return f"{GRIN_BASE_URL}search?q={urllib.parse.quote(query)}"
 
 
 def detail_url(detail_id: str) -> str:
+    """The public detail page URL of an accession, by GRIN's internal `detail_id` (not its PI number)."""
     # The ".aspx" form of this page answered HTTP 502 on 2026-10-30; this form answers.
     return f"{GRIN_BASE_URL}accessiondetail?id={detail_id}"
 
@@ -193,6 +196,7 @@ class StudyAvailability(Enum):
 
     @property
     def is_orderable(self) -> bool:
+        """True when some seed lot of the accession can be ordered, this study's or another."""
         return self is not StudyAvailability.NOT_AVAILABLE
 
 

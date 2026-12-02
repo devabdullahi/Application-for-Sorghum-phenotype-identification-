@@ -1,3 +1,5 @@
+"""`traits-vN.json` building and validation, including the experimental basic-race head."""
+
 import json
 
 import pytest

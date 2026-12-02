@@ -1,3 +1,5 @@
+"""Settings defaults are valid and out-of-range values are refused."""
+
 import pytest
 
 from sorghum_model.settings import (

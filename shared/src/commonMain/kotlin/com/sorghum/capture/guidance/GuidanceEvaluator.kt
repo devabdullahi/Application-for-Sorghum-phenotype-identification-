@@ -1,3 +1,13 @@
+// Package capture.guidance: the live "one instruction at a time" loop. Owns DeviceTilt (the
+// shared tilt convention), GuidanceSettings, evaluateGuidance (fixed priority: level, then
+// sample, then hold) and SteadyHoldTimer (the 800 ms hold before READY).
+// Pipeline: capture, before the shutter; runs on every analysis frame and tilt reading.
+// Depends on: segmentation (SampleCoverage) and imaging. Must never depend on traits.
+// Callers: session/CaptureFlow.kt, which feeds it tilt and coverage. The platform tilt
+// adapters build DeviceTilt (Android camera/TiltSensor.kt, iOS Camera/TiltSensor.swift), and
+// both UIs only render GuidanceState. A new check takes a slot here, not its own message channel.
+// Read first: GuidanceState.kt (the possible instructions), then this file, then SteadyHoldTimer.kt.
+
 package com.sorghum.capture.guidance
 
 import com.sorghum.segmentation.SampleCoverage

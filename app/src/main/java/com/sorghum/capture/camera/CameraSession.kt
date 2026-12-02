@@ -29,6 +29,9 @@ import kotlin.coroutines.resumeWithException
  * All three use cases are bound with the preview's viewport, so CameraX gives every image the
  * same crop as what the user sees. That is what lets the target frame drawn on screen be
  * mapped onto analysis frames and the photo (see FrameMapping.kt).
+ *
+ * Threading: create, [bind], [takePhoto] and [close] on the main thread. The analyzer runs on
+ * a private single-thread executor; the photo callback arrives on the main executor.
  */
 class CameraSession(context: Context) {
 

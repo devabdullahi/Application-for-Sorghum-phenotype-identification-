@@ -1,6 +1,9 @@
 import CoreGraphics
 import Shared
 
+/// Layout of the shared `TargetFrame` in SwiftUI points. Kept as an extension on the shared type
+/// so both users, the drawn overlay (`CaptureScreen`) and the analysis region (`PreviewView`),
+/// get the same rectangle from the same shared geometry; neither repeats the math.
 extension TargetFrame {
     /// The shared target frame laid out in an on-screen area, in points. The frame's geometry
     /// (size, aspect ratio, shrink-to-fit) is decided in the shared core; this only scales its

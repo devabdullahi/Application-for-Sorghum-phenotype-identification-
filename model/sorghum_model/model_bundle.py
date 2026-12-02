@@ -67,6 +67,7 @@ def merge_models(primary: bytes, secondary: bytes, secondary_name_prefix: str) -
         graph.tensors.append(tensor)
 
     def remap(indices) -> list[int]:
+        """Secondary tensor indices rewritten to their merged indices."""
         # -1 marks an omitted optional input and stays -1.
         return [] if indices is None else [index if index < 0 else tensor_index[int(index)] for index in indices]
 
@@ -123,6 +124,7 @@ class _Runner:
         self.output_count = len(self._outputs)
 
     def outputs(self, image: np.ndarray) -> list[np.ndarray]:
+        """Every output for one (size, size, 3) uint8 image, already quantized, in output order."""
         self._interpreter.set_tensor(self._input["index"], image[np.newaxis])
         self._interpreter.invoke()
         return [self._interpreter.get_tensor(output["index"])[0].copy() for output in self._outputs]
@@ -149,6 +151,7 @@ def _quantization_of(tensor: schema.TensorT) -> tuple:
 def _merge_operator_codes(merged: schema.ModelT, other: schema.ModelT) -> dict[int, int]:
     """Secondary opcode index -> merged index, reusing identical operator codes."""
     def key(code: schema.OperatorCodeT) -> tuple:
+        """The fields that make two operator codes the same kernel."""
         return (code.builtinCode, code.deprecatedBuiltinCode, code.customCode, code.version)
 
     existing = {key(code): index for index, code in enumerate(merged.operatorCodes)}

@@ -1,3 +1,5 @@
+"""BioCLIP 2 label review thresholds and how verdicts update manifest rows."""
+
 import numpy as np
 
 from conftest import make_record

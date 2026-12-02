@@ -1,3 +1,15 @@
+// Package species: the "is it sorghum?" gate (ADR-0006) and the reading of the on-device
+// model's outputs. Owns the ImageModel port, traits-vN.json parsing (ModelMetadata.kt), the
+// model input tensor (crop, resize, quantization), the species decision and the experimental
+// basic-race head (BasicRace.kt, ADR-0012).
+// Pipeline: after the quality check, before colour calibration. A photo that is not sorghum,
+// or may not be, never reaches cultivar matching.
+// Depends on: imaging only (plus kotlinx.serialization for the metadata).
+// Callers: session/CaptureFlow.kt (identify). Each platform implements ImageModel with LiteRT
+// and builds the gate with loadSpeciesGate (Android platform/BundledSpeciesModel.kt, iOS
+// Model/BundledSpeciesModel.swift).
+// Read first: ImageModel.kt (the port contract), then this file, then ModelMetadata.kt.
+
 package com.sorghum.species
 
 import com.sorghum.imaging.PixelImage
@@ -198,6 +210,7 @@ internal fun decideSpecies(probabilities: FloatArray, metadata: ModelMetadata, s
 
 /** Result of building the gate from the bundled model files at startup. */
 sealed interface SpeciesGateLoad {
+    /** The model and its metadata agree; hand [gate] to the capture flow. */
     data class Loaded(val gate: SpeciesGate) : SpeciesGateLoad
 
     /** The model cannot be used; the app runs without the species check and says so. */

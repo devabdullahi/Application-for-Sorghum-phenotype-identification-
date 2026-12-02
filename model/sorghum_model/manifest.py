@@ -289,6 +289,7 @@ def sha256_of_file(path: Path) -> str:
     """Returns the hex sha256 of a file, read in chunks so large images do not load at once."""
     digest = hashlib.sha256()
     with path.open("rb") as file:
+        # 1 MiB chunks: memory stays flat whatever the file size (photos, manifests, model files).
         for chunk in iter(lambda: file.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()

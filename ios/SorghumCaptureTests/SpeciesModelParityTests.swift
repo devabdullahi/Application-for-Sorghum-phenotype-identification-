@@ -15,6 +15,9 @@ import XCTest
 /// The model is committed in `ios/SorghumCapture/Resources/Models/`, so a missing model fails.
 /// The test skips only while no fixtures have been exported yet (the model export's
 /// `--fixtures-dir shared/src/commonTest/resources/species`).
+///
+/// No Kotlin mirror yet: the Android side of the R7 parity check is still to be written, and
+/// would read the same fixtures.
 final class SpeciesModelParityTests: XCTestCase {
 
     /// Allowed difference per logit, in output quantization steps (`logitStep` in expected.json).

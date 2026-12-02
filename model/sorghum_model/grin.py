@@ -55,6 +55,7 @@ class GrinImageStudy:
 
     @property
     def page_url(self) -> str:
+        """The study's public page (`methodaccession.aspx`, HTML): one row per photographed accession."""
         return f"{GRIN_BASE_URL}methodaccession.aspx?id1={SORGHUM_IMAGE_DESCRIPTOR_ID}&id2={self.method_id}"
 
 
@@ -245,6 +246,7 @@ class StudyTableParser(html.parser.HTMLParser):
         self._cell_links: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """HTMLParser hook: opens a row or cell, and collects `img` sources and `a` targets inside a cell."""
         if tag == "tr":
             self._row, self._row_images, self._row_links = [], [], []
         elif tag in ("td", "th") and self._row is not None:
@@ -259,6 +261,7 @@ class StudyTableParser(html.parser.HTMLParser):
                 self._cell_links.append(html.unescape(target))
 
     def handle_endtag(self, tag: str) -> None:
+        """HTMLParser hook: closes a cell (whitespace-collapsed text) or a row; empty rows are dropped."""
         if tag in ("td", "th") and self._row is not None and self._cell_text is not None:
             self._row.append(" ".join("".join(self._cell_text).split()))
             self._row_images.append(self._cell_images)
@@ -272,5 +275,6 @@ class StudyTableParser(html.parser.HTMLParser):
             self._row = None
 
     def handle_data(self, data: str) -> None:
+        """HTMLParser hook: text inside a cell; text outside any cell is ignored."""
         if self._cell_text is not None:
             self._cell_text.append(data)

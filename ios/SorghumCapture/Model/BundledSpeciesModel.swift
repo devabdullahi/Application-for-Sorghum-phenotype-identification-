@@ -7,11 +7,16 @@ import os
 /// <export-dir>`, which puts them in `ios/SorghumCapture/Resources/Models/`; the highest N found
 /// is used.
 enum BundledSpeciesModel {
+    /// Load failures are logged, not shown: the user only needs to know the check is off.
     private static let logger = Logger(subsystem: "com.sorghum.capture", category: "SpeciesModel")
 
     /// The species gate built from the bundled model, or nil when no usable model is bundled.
     /// Nil is not an error for the user: the app runs without the species check and says so
     /// (ARCHITECTURE.md section 4.3). Why it is nil goes to the system log.
+    ///
+    /// Called once, on main, when `CaptureModel` is created. Loading the interpreter takes a
+    /// moment but happens before the camera starts, so it delays nothing the user sees live.
+    /// Validating the metadata against the model is the shared core's job, not this loader's.
     static func loadGate(from bundle: Bundle = .main) -> SpeciesGate? {
         guard let version = highestModelVersion(in: bundle) else {
             logger.info("No species model bundled; species check unavailable")
@@ -46,6 +51,7 @@ enum BundledSpeciesModel {
     }
 
     /// The version of the model in the app bundle, for display; nil when none is bundled.
+    /// A static `let` is computed lazily and once, which is fine because the bundle never changes.
     static let bundledVersion: Int? = highestModelVersion(in: .main)
 
     /// The largest N with a `traits-vN.json` in the bundle.

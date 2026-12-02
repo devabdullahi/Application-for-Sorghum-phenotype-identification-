@@ -152,6 +152,7 @@ def fit_in_two_phases(
         raise ValueError(f"{history_path} logs {finished} epochs but {last_weights} is missing")
 
     def callbacks() -> list[keras.callbacks.Callback]:
+        """Fresh callbacks for one `fit` call (best checkpoint, last-epoch weights, CSV log)."""
         # Weights before the log line: an epoch that is logged always has its weights saved.
         return [
             keras.callbacks.ModelCheckpoint(
@@ -294,6 +295,7 @@ def make_dataset(
     path_strings = [str(path) for path in paths]
 
     def load(path: tf.Tensor, label: tf.Tensor) -> tuple[tf.Tensor, tf.Tensor]:
+        """Decodes one photo to the upright, centre-cropped 224 px uint8 model input."""
         image = tf.numpy_function(
             lambda p: load_model_input(Path(p.decode()), MODEL_INPUT_SIZE_PX), [path], tf.uint8
         )

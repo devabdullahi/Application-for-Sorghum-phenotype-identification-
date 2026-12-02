@@ -1,3 +1,13 @@
+// Package imaging: the foundation layer of shared/. Owns the types every other module passes
+// around: PixelImage (upright RGB bytes), NormalizedRect and PixelRect (ImageRects.kt),
+// PhotoType, and the centre crop and resize that match model training (ImageResize.kt).
+// Pipeline: not a stage of its own. capture, segmentation, calibration, traits and species all
+// read PixelImage; reasoning never does, because reasoning never sees pixels.
+// Depends on: the Kotlin standard library only. Never import another com.sorghum package here.
+// Callers: every shared/ domain package, plus each platform's single frame converter (Android
+// app camera/PixelImageConversion.kt, iOS Camera/PixelImageConversion.swift).
+// Read first: this file (byte layout), then ImageRects.kt.
+
 package com.sorghum.imaging
 
 /**
@@ -20,6 +30,7 @@ class PixelImage(val width: Int, val height: Int, val rgb: ByteArray) {
         }
     }
 
+    /** Number of pixels, the valid range of every `pixelIndex` below. */
     val pixelCount: Int get() = width * height
 
     /** Red channel 0–255 of the pixel at [pixelIndex] (= y * width + x). */
@@ -32,6 +43,7 @@ class PixelImage(val width: Int, val height: Int, val rgb: ByteArray) {
     fun blueAt(pixelIndex: Int): Int = rgb[pixelIndex * BYTES_PER_PIXEL + 2].toInt() and 0xFF
 
     companion object {
+        /** R, G and B; no alpha, so platform converters must drop it (ADR-0003). */
         const val BYTES_PER_PIXEL = 3
     }
 }

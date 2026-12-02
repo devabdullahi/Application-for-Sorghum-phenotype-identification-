@@ -5,6 +5,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/**
+ * Protects the colour maths the card fit relies on: sRGB decoding and encoding (IEC 61966-2-1),
+ * Lab D50 round trips, delta E 76, and the plausibility of the card's reference values.
+ */
 class ColourSpaceTest {
 
     @Test

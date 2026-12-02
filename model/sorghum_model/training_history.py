@@ -62,6 +62,7 @@ def history_by_phase(
     """
 
     def columns(phase_rows: list[dict[str, float]]) -> dict[str, list[float]]:
+        """Metric name -> per-epoch values for one phase; the epoch column is left out."""
         names = [name for name in phase_rows[0] if name != _EPOCH_COLUMN] if phase_rows else []
         return {name: [row[name] for row in phase_rows] for name in names}
 

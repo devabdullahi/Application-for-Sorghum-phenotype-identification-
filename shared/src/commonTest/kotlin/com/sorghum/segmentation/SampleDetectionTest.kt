@@ -8,6 +8,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/**
+ * Protects [detectSampleMask]: each photo type gets its detector (green for leaves, contrast
+ * for panicles and grain), and the live and post-capture sizes agree on the same scene.
+ */
 class SampleDetectionTest {
 
     private val settings = SampleDetectionSettings()

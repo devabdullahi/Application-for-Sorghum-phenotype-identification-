@@ -4,6 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
+/**
+ * Protects the centre crop and resize that build the model input. They must match training
+ * (Pillow, in model/sorghum_model/preprocessing.py), or the phone feeds the model images unlike
+ * the ones it learned from.
+ */
 class ImageResizeTest {
 
     @Test

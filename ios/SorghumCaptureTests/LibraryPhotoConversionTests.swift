@@ -3,6 +3,9 @@ import UIKit
 import XCTest
 @testable import SorghumCapture
 
+/// Protects the photo-library path into `PixelImage`: RGB channel order, the photo's EXIF
+/// orientation applied, and scaling to the long-side limit. No Kotlin mirror: Android has no
+/// library-photo path yet.
 final class LibraryPhotoConversionTests: XCTestCase {
 
     /// 2 x 2 photo: top row red, bottom row blue.

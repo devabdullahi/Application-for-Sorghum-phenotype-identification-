@@ -34,7 +34,13 @@ import com.sorghum.capture.R
 import com.sorghum.species.SpeciesCheck
 import java.util.Date
 
-/** The History tab: a summary of this session's results, then each accepted photo, newest first. */
+/**
+ * The History tab: a summary of this session's results, then each accepted photo, newest first.
+ *
+ * Takes the list rather than the ViewModel so it only renders: [entries] come from
+ * [CaptureViewModel.history], which keeps them in memory only, so History is empty again after
+ * the app process ends (photos are never written to storage).
+ */
 @Composable
 fun HistoryScreen(entries: List<HistoryEntry>) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -70,6 +76,7 @@ fun HistoryScreen(entries: List<HistoryEntry>) {
 @Composable
 private fun HistoryRow(entry: HistoryEntry) {
     val verdict = speciesVerdict(entry.species)
+    // Wrapped once per photo, not on every recomposition while the list scrolls.
     val image = remember(entry.photo) { entry.photo.asImageBitmap() }
     Card(Modifier.fillMaxWidth()) {
         Row(
@@ -101,6 +108,8 @@ private fun HistoryRow(entry: HistoryEntry) {
 private fun historySummary(entries: List<HistoryEntry>): String {
     val sorghumCount = entries.count { it.species is SpeciesCheck.Sorghum }
     val notSorghumCount = entries.count { it.species is SpeciesCheck.NotSorghum }
+    // Unsure and no-plant are grouped because the user's next step is the same for both:
+    // take the photo again. This only groups shared verdicts for display; it decides nothing.
     val retakeCount = entries.count { it.species is SpeciesCheck.Unsure || it.species == SpeciesCheck.NoPlant }
     val notCheckedCount = entries.count { it.species == SpeciesCheck.Unavailable }
 

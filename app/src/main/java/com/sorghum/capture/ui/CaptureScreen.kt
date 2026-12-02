@@ -64,10 +64,18 @@ private const val TAG = "CaptureScreen"
 /**
  * The Capture tab: live preview with a frame outline and a fixed instruction, then either the
  * accepted photo with its species result or the rejection reason.
+ *
+ * Renders [CaptureViewModel.uiState] and forwards events; whether a photo is good enough, and
+ * when to take it, is decided by the shared `CaptureFlow`. Leaving this composable (switching
+ * tab) disposes the camera, see [CameraPreview].
  */
 @Composable
 fun CaptureApp(viewModel: CaptureViewModel = viewModel()) {
     val context = LocalContext.current
+    // Checked synchronously first so a user who already granted the permission never sees the
+    // "permission needed" screen flash before the camera starts. The system dialog is asked for
+    // once on entry; after a denial the button lets the user ask again, because Android may
+    // stop showing the dialog and we must not loop on it automatically.
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -106,6 +114,9 @@ fun CaptureApp(viewModel: CaptureViewModel = viewModel()) {
 /**
  * Camera preview, target frame outline and one fixed instruction. Live guidance (level, hold)
  * still drives auto-capture, but is shown only through the outline turning green.
+ *
+ * Owns the [CameraSession] for as long as it is composed: the camera opens with this
+ * composable and closes in `onDispose`, so it never runs on another tab.
  */
 @Composable
 private fun CameraPreview(viewModel: CaptureViewModel, guidance: GuidanceState?, isCheckingPhoto: Boolean) {
@@ -113,7 +124,10 @@ private fun CameraPreview(viewModel: CaptureViewModel, guidance: GuidanceState?,
     val camera = remember { CameraSession(context) }
     DisposableEffect(camera) { onDispose { camera.close() } }
 
-    // Feed level readings into the guidance while this screen is visible.
+    // Feed level readings into the guidance while this screen is visible. Collected in a
+    // LaunchedEffect, which runs on the main thread, so tilt events reach the ViewModel on the
+    // same thread as the frame results and the guidance state has a single owner.
+    // Timestamps use elapsedRealtime, a monotonic clock, because shared code never reads a clock.
     LaunchedEffect(Unit) {
         TiltSensor(context).tiltUpdates()
             .catch { error ->
@@ -124,7 +138,8 @@ private fun CameraPreview(viewModel: CaptureViewModel, guidance: GuidanceState?,
             .collect { tilt -> viewModel.onTiltChanged(tilt, SystemClock.elapsedRealtime()) }
     }
 
-    // Auto-capture as soon as the user has held steady long enough.
+    // Auto-capture as soon as the user has held steady long enough. READY comes from the
+    // shared guidance; this screen only reacts to it and holds no timing of its own.
     LaunchedEffect(guidance) {
         if (guidance == GuidanceState.READY) viewModel.captureAndCheckPhoto(camera)
     }
@@ -165,6 +180,8 @@ private fun CameraViewfinder(
             modifier = Modifier.fillMaxSize(),
             factory = { viewContext ->
                 PreviewView(viewContext).apply {
+                    // Results are posted to the main executor so the ViewModel is only ever
+                    // touched from the main thread, never from the camera's analysis thread.
                     val analyzer = SampleCoverageAnalyzer(
                         targetFrame = viewModel.targetFrame,
                         settings = viewModel.greenDetectionSettings,
@@ -241,6 +258,10 @@ private fun ResultView(state: CaptureUiState, onRetake: () -> Unit) {
     MessageWithButton(message, stringResource(R.string.try_again), onRetake)
 }
 
+/**
+ * A centred message with one action button. Used for the permission request and for every
+ * failure state, so they all look the same and always offer a way forward.
+ */
 @Composable
 private fun MessageWithButton(message: String, buttonLabel: String, onClick: () -> Unit) {
     Column(
@@ -253,6 +274,10 @@ private fun MessageWithButton(message: String, buttonLabel: String, onClick: () 
     }
 }
 
+/**
+ * User-facing text for a shared [RejectionReason]. Only wording: the rejection itself was
+ * decided by the shared quality check.
+ */
 @StringRes
 private fun rejectionMessage(reason: RejectionReason): Int = when (reason) {
     RejectionReason.NO_SAMPLE -> R.string.rejected_no_sample

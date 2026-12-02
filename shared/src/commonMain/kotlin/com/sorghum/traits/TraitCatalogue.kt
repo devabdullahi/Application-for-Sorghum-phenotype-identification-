@@ -1,3 +1,13 @@
+// Package traits: what the app reads from a photo. Owns the trait catalogue (IBPGR/ICRISAT
+// descriptors with their state codes, photo type and method), TraitEstimate (a floored
+// probability per state) and ContinuousTraitEstimate (value plus uncertainty, binned into
+// states). Measured readers and the mapping of learned model heads will live here too.
+// Pipeline: after calibration, before reasoning. Its estimates are all that reasoning sees.
+// Depends on: segmentation, calibration and imaging. Must never depend on capture.
+// Callers: reasoning (CultivarIdentification.kt, CultivarTables.kt, CultivarTablesParser.kt);
+// session will call the readers once they exist.
+// Read first: this file, then TraitEstimate.kt (the noise floor and its invariants).
+
 package com.sorghum.traits
 
 import com.sorghum.imaging.PhotoType

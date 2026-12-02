@@ -5,7 +5,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Returns the largest centred square of [image], as model training crops it (`model/preprocessing.py`). */
+/**
+ * Returns the largest centred square of [image], as model training crops it
+ * (`model/sorghum_model/preprocessing.py`).
+ */
 fun cropCenterSquare(image: PixelImage): PixelImage {
     val side = min(image.width, image.height)
     val left = (image.width - side) / 2

@@ -1,3 +1,12 @@
+// Package capture.frame: where the sample should sit in the photo. Owns TargetFrame (the
+// on-screen rectangle, as a NormalizedRect of the upright view) and the preview-to-image
+// mapping. The mapping lives only here, so camera code never repeats the rotation and crop maths.
+// Pipeline: the start of capture. The same rectangle crops live frames and the taken photo.
+// Depends on: imaging only. (capture may use segmentation; this package has no need to.)
+// Callers: session/CaptureFlow.kt (CaptureSettings.targetFrame); Android camera/FrameCropper.kt
+// and SampleCoverageAnalyzer.kt; iOS Frame/TargetFrameLayout.swift and Camera/CameraPreview.swift.
+// Read first: TargetFrame.kt, then this file.
+
 package com.sorghum.capture.frame
 
 import com.sorghum.imaging.NormalizedRect

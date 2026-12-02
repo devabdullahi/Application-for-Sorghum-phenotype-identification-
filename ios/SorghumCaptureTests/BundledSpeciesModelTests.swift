@@ -1,6 +1,9 @@
 import XCTest
 @testable import SorghumCapture
 
+/// Protects how the app picks and loads the bundled model: the highest `traits-vN.json` wins,
+/// other files are ignored, and whatever is bundled actually loads. Mirrors the Android
+/// `BundledSpeciesModelTest` (app/src/test/.../platform/BundledSpeciesModelTest.kt).
 final class BundledSpeciesModelTests: XCTestCase {
 
     func testHighestVersionWins() {

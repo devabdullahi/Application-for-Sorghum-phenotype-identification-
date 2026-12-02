@@ -88,6 +88,8 @@ def export_trait_model(
         }
 
         def score(kind: str, split: Split, temperature: float | None) -> TraitEvaluation:
+            """This head's float or INT8 logits on one split, softmaxed at `temperature`
+            (None: uncalibrated), scored on the photos that have a state for the head."""
             logits = (float_logits if kind == "float" else int8_logits)[split][head][rows[split]]
             probabilities = softmax(logits) if temperature is None else softmax(logits, temperature)
             scored = [split_photos[split][i] for i in rows[split]]

@@ -1,3 +1,14 @@
+// Package segmentation: which pixels are the sample. Owns the excess-green mask for leaves
+// (GreenCoverage.kt), the board-contrast mask for panicles and grain (ContrastMask.kt), their
+// common SampleMask result, and detectSampleMask, which picks the detector by PhotoType.
+// Pipeline: used by capture (live guidance and the quality check: one detector, two sizes) and,
+// later, by traits to find the sample before reading it. Today the capture flow still calls
+// the green detector only.
+// Depends on: imaging only. capture and traits depend on this package, never the reverse.
+// Callers: capture/guidance and capture/quality, session/CaptureFlow.kt (measureLiveFrame),
+// and Android camera/SampleCoverageAnalyzer.kt.
+// Read first: this file, then SampleMask.kt, then GreenCoverage.kt and ContrastMask.kt.
+
 package com.sorghum.segmentation
 
 import com.sorghum.imaging.PhotoType

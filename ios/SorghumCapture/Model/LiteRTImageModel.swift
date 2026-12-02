@@ -7,6 +7,11 @@ import TensorFlowLite
 /// It only loads the `.tflite` file and runs the interpreter: the shared core builds the input
 /// tensor and reads the outputs (ADR-0004). Not thread-safe; the capture flow checks one photo
 /// at a time, so calls never overlap.
+///
+/// Thread: `run` is called from `CaptureModel`'s detached background task (via shared
+/// `CaptureFlow.identifyPhoto`), never on main. The LiteRT version is pinned in the Podfile
+/// (2.17.0, matching the TensorFlow used for export) so the model parity test is meaningful
+/// (risk R7).
 final class LiteRTImageModel: NSObject, ImageModel {
     private let interpreter: Interpreter
 
@@ -29,6 +34,8 @@ final class LiteRTImageModel: NSObject, ImageModel {
         }
     }
 
+    /// Copies the shared input tensor into `Data`. Element by element because a Kotlin array
+    /// does not expose its storage to Swift; the tensor is small, so the cost is negligible.
     private func data(of bytes: KotlinByteArray) -> Data {
         var data = Data(count: Int(bytes.size))
         data.withUnsafeMutableBytes { buffer in
@@ -40,6 +47,7 @@ final class LiteRTImageModel: NSObject, ImageModel {
         return data
     }
 
+    /// One output tensor as floats, in the shape the shared core reads by output index.
     private func floats(of tensor: Tensor) -> KotlinFloatArray {
         let values: [Float]
         switch tensor.dataType {

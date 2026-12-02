@@ -100,6 +100,7 @@ class PlantBox:
 
     @property
     def long_side_px(self) -> int:
+        """The box's longer side in tray-photo pixels; the size the skip rule and size bins use."""
         return max(self.x_max - self.x_min, self.y_max - self.y_min)
 
 
@@ -195,6 +196,16 @@ class SpeciesOutcome(Enum):
 
 @dataclass(frozen=True)
 class SpeciesDecision:
+    """The app's answer for one crop, with the numbers it was made from.
+
+    Attributes:
+        outcome: what the app would show.
+        sorghum_probability: summed calibrated probability of the sorghum-group classes (0-1).
+        top_class: id of the most probable class (`species_classes`).
+        top_probability: its calibrated probability (0-1).
+        named_look_alike: the look-alike class the app names ("johnson_grass"), or None.
+    """
+
     outcome: SpeciesOutcome
     sorghum_probability: float
     top_class: str
@@ -223,6 +234,7 @@ def decide_species(
     top_group = class_groups[top_index]
 
     def decision(outcome: SpeciesOutcome, named: str | None = None) -> SpeciesDecision:
+        """A `SpeciesDecision` carrying this photo's probabilities."""
         return SpeciesDecision(outcome, sorghum_probability, top_class, top_probability, named)
 
     if sorghum_probability >= sorghum_threshold:
@@ -257,6 +269,7 @@ class CropPrediction:
 
     @property
     def group(self) -> EppoGroup:
+        """The crop's scoring group; raises ValueError for the unidentified "Weed" label."""
         group = eppo_group(self.eppo_code)
         if group is None:
             raise ValueError(f"crop {self.bbox_id} has no species ({self.eppo_code})")
@@ -264,6 +277,7 @@ class CropPrediction:
 
     @property
     def is_called_sorghum(self) -> bool:
+        """True when the app would accept this crop as sorghum (UNSURE and NO_PLANT do not count)."""
         return self.decision.outcome == SpeciesOutcome.SORGHUM
 
 
@@ -275,6 +289,11 @@ _PREDICTION_COLUMNS = (
 
 
 def write_predictions(predictions: Iterable[CropPrediction], path: Path) -> None:
+    """Writes the predictions CSV (`_PREDICTION_COLUMNS`, header row first), overwriting `path`.
+
+    Probabilities keep 6 decimals and days 4, enough for the report to be rebuilt from the file
+    alone; an absent look-alike is an empty cell.
+    """
     with path.open("w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(_PREDICTION_COLUMNS)
@@ -289,6 +308,7 @@ def write_predictions(predictions: Iterable[CropPrediction], path: Path) -> None
 
 
 def read_predictions(path: Path) -> list[CropPrediction]:
+    """Reads a CSV written by `write_predictions`, in file order; the inverse of it."""
     with path.open(newline="") as file:
         return [
             CropPrediction(
@@ -455,6 +475,11 @@ def stage_bin(days: float, settings: MfwdEvaluationSettings) -> str:
 
 
 def box_size_bin(long_side_px: int, settings: MfwdEvaluationSettings) -> str:
+    """The box-size bin label of a crop, e.g. "128-255 px" or ">=512 px".
+
+    The lowest edge is `min_box_side_px` (smaller boxes are never scored); the others are
+    `_BOX_SIZE_EDGES_PX` above it.
+    """
     edges = (settings.min_box_side_px, *(e for e in _BOX_SIZE_EDGES_PX if e > settings.min_box_side_px))
     for low, high in zip(edges, edges[1:]):
         if low <= long_side_px < high:
@@ -469,10 +494,12 @@ def evaluation_report(predictions: Sequence[CropPrediction], settings: MfwdEvalu
     plants = plant_calls(predictions)
 
     def outcome_shares(rows: Sequence[CropPrediction]) -> dict:
+        """Share of rows (0-1) per `SpeciesOutcome` value, every outcome listed."""
         counts = Counter(p.decision.outcome.value for p in rows)
         return {outcome.value: _ratio(counts[outcome.value], len(rows)) for outcome in SpeciesOutcome}
 
     def summary(rows: Sequence[CropPrediction]) -> dict:
+        """Photo and plant counts, called-sorghum rates and outcome shares of `rows`."""
         # Plant calls from these rows only: in a growth-stage bin, a plant is judged on its
         # photos at that stage, not on its whole life.
         row_plants = plant_calls(rows)
@@ -487,6 +514,7 @@ def evaluation_report(predictions: Sequence[CropPrediction], settings: MfwdEvalu
         }
 
     def grouped(key) -> dict[str, list[CropPrediction]]:
+        """All predictions grouped by `key(prediction)`, groups sorted by key."""
         groups: dict[str, list[CropPrediction]] = defaultdict(list)
         for p in predictions:
             groups[key(p)].append(p)

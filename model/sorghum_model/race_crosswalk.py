@@ -292,6 +292,7 @@ def _identity_lines(rows: list[CrosswalkRow]) -> list[str]:
     ]
 
     def name_type(row: CrosswalkRow) -> str:
+        """The genebank prefix of the Frontiers name ("PI", "NSL", "IS"), or "sample name"."""
         return row.genebank_number.split(" ")[0] if row.genebank_number else "sample name"
 
     for kind in sorted({name_type(row) for row in rows}) + ["all"]:

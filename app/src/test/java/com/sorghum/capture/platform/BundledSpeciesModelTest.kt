@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/** Protects which bundled `traits-vN` model is picked: the highest N with a metadata file, as on iOS. */
 class BundledSpeciesModelTest {
 
     @Test

@@ -18,6 +18,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/**
+ * Protects the capture state machine: when guidance appears, which events may start or end a
+ * photo check, retake, and that a missing or failing species model is reported, never guessed.
+ * Readings are passed in directly, so no camera, sensor or real model is involved.
+ */
 class CaptureFlowTest {
 
     private val level = DeviceTilt(pitchDegrees = 0f, rollDegrees = 0f)

@@ -1,3 +1,13 @@
+// Package capture.quality: the post-capture check that rejects a photo before any further work.
+// Owns QualitySettings, checkPhotoQuality and RejectionReason (no sample, too dark, glare,
+// blurry; each has its own retake message in the UI).
+// Pipeline: right after the shutter, before the species gate and colour calibration. It uses
+// the same green detector as live guidance, at QUALITY_CHECK_LONG_SIDE_PIXELS instead of the
+// live size, so "the sample is present" means the same thing live and after capture.
+// Depends on: segmentation and imaging. Must never depend on traits.
+// Callers: session/CaptureFlow.kt (checkPhoto); the UIs only render RejectionReason.
+// Read first: this file; it is the whole package.
+
 package com.sorghum.capture.quality
 
 import com.sorghum.imaging.PixelImage

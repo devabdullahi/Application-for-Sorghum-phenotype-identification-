@@ -14,6 +14,9 @@ import XCTest
 ///
 /// The output is experimental and does not meet the race accuracy goal. This test checks only
 /// that iOS reproduces it, not that it is good.
+///
+/// No Kotlin mirror yet for the model run; the shared answer rule itself is covered by
+/// `BasicRaceTest` (shared/src/commonTest/.../species/BasicRaceTest.kt).
 final class BasicRaceModelParityTests: XCTestCase {
 
     /// Allowed difference per logit, in output quantization steps, as in `SpeciesModelParityTests`.

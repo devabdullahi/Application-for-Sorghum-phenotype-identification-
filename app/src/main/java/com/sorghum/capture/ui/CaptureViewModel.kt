@@ -33,13 +33,18 @@ sealed interface CaptureUiState {
     /** Live guidance. [guidance] is null until the first tilt and frame readings arrive. */
     data class Guiding(val guidance: GuidanceState?) : CaptureUiState
 
+    /** A photo was taken and is being checked in the background; the preview stays up. */
     data object CheckingPhoto : CaptureUiState
 
     /** Passed the quality check; [species] says whether it shows sorghum, or that no model is installed. */
     data class PhotoAccepted(val photo: Bitmap, val species: SpeciesCheck) : CaptureUiState
+    /** Failed the shared quality check; [reason] says what to fix before retaking. */
     data class PhotoRejected(val reason: RejectionReason) : CaptureUiState
+    /** The camera did not deliver the photo; the user can retake. */
     data object CaptureFailed : CaptureUiState
+    /** The camera could not be opened, e.g. another app holds it. */
     data object CameraUnavailable : CaptureUiState
+    /** No gravity sensor or accelerometer, so level guidance and auto-capture cannot run. */
     data object LevelSensorUnavailable : CaptureUiState
 }
 
@@ -66,7 +71,12 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
     private val speciesModel = BundledSpeciesModel.load(application.assets)
     private val flow = CaptureFlow(CaptureSettings(), speciesModel?.gate)
 
+    /**
+     * Read from the shared settings, never defined here, so the outline drawn on screen, the
+     * live analysis and the photo crop all use the same frame.
+     */
     val targetFrame = flow.settings.targetFrame
+    /** Shared thresholds for the live green check, handed to the camera's frame analyzer. */
     val greenDetectionSettings = flow.settings.greenDetection
 
     /** The accepted photo, kept here because the shared flow never holds platform images. */
@@ -95,11 +105,13 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
         publishState()
     }
 
+    /** The camera failed to open; the shared flow moves to its camera-unavailable state. */
     fun onCameraUnavailable() {
         flow.onCameraUnavailable()
         publishState()
     }
 
+    /** The device has no usable tilt sensor; the shared flow stops guidance and says why. */
     fun onLevelSensorUnavailable() {
         flow.onLevelSensorUnavailable()
         publishState()

@@ -1,3 +1,5 @@
+"""GBIF occurrence selection: licence precedence, skipped machine/fossil/iNaturalist records, grouping and provenance."""
+
 import hashlib
 
 from sorghum_model import gbif

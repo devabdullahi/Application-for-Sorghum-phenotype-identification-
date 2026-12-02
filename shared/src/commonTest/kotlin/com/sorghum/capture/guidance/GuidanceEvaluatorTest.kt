@@ -4,6 +4,11 @@ import com.sorghum.segmentation.SampleCoverage
 import kotlin.test.assertEquals
 import kotlin.test.Test
 
+/**
+ * Protects the one-instruction-at-a-time guidance: level first, then sample present, then not
+ * cut off, with the tilt limit inclusive. [settings] pins the thresholds, so tuning the
+ * defaults does not move these cases.
+ */
 class GuidanceEvaluatorTest {
 
     private val settings = GuidanceSettings(maxTiltDegrees = 5f, minSampleFraction = 0.02f, maxEdgeGreenFraction = 0.05f)

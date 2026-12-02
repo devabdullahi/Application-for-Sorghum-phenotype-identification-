@@ -1,3 +1,5 @@
+"""Public-dataset file layout: class and group mapping, resumable zip extraction, and refusal of unsafe paths."""
+
 import zipfile
 
 import pytest

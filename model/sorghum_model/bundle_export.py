@@ -70,6 +70,7 @@ class SourceExport:
 
     @property
     def model_bytes(self) -> bytes:
+        """The `.tflite` flatbuffer, read from disk on every access (it is not cached)."""
         return self.model_path.read_bytes()
 
 
@@ -198,11 +199,20 @@ class _MergedRunner:
         self._scale, self._zero_point = scale, zero_point
 
     def outputs(self, image: np.ndarray) -> list[np.ndarray]:
+        """Float outputs, species then basicRace, for one (size, size, 3) uint8 RGB image.
+
+        The image is quantized here with the export's input scale and zero point, as the
+        phones do, so callers pass 0-255 pixels.
+        """
         self._interpreter.set_tensor(self._input["index"], quantize_input(image, self._scale, self._zero_point)[np.newaxis])
         self._interpreter.invoke()
         return [self._interpreter.get_tensor(output["index"])[0].copy() for output in self._outputs]
 
     def logit_step(self, output_index: int):
+        """The quantization step of one output's logits (`quantization.LogitTolerance`), or None.
+
+        Parity fixtures record it so the phones' tests can allow one step of rounding.
+        """
         return logit_quantization_step(
             self._outputs[output_index],
             self._interpreter.get_tensor_details(),
@@ -251,6 +261,7 @@ def _write_basic_race_fixtures(
     )
 
     def answer_of(photo: RacePhoto) -> tuple[np.ndarray, np.ndarray, tuple[str, ...] | None, np.ndarray]:
+        """(input image, logits, returned race group or None for "unrecognized", probabilities)."""
         image = load_model_input(data_root / photo.image_path, input_size_px)
         logits = runner.outputs(image)[BASIC_RACE_OUTPUT_INDEX]
         probabilities = softmax(logits[np.newaxis], head["temperature"])[0]

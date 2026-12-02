@@ -1,3 +1,5 @@
+"""Wikimedia Commons selection: licence and credit parsing, skipped imports from iNaturalist or Flickr, unreviewed status."""
+
 from sorghum_model import commons
 from sorghum_model.commons import select_photo
 

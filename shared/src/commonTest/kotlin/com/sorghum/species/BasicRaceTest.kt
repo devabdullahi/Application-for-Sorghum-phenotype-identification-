@@ -7,9 +7,16 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/**
+ * Protects the experimental basic-race output (ADR-0012): the answer rule at its boundaries,
+ * reading the head's logits, unavailable outputs, and metadata parsing. The iOS model run is
+ * checked against the shared/src/commonTest/resources/basic-race fixtures in BasicRaceModelParityTests.swift.
+ */
 class BasicRaceTest {
     private val races = listOf("Bicolor", "Caudatum", "Durra", "Guinea", "Kafir")
 
+    // Defaults follow traits-v3.json's basic-race head (output 1, mass 0.89, group of at most 2).
+    // Its real temperature is 1.385; 1.0 here keeps logitsOf exact.
     private fun head(groupProbabilityMass: Double = 0.89, maxGroupSize: Int = 2, temperature: Double = 1.0) =
         BasicRaceHead(
             outputIndex = 1,

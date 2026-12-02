@@ -8,6 +8,9 @@ import UIKit
 /// The photo is drawn upright first (UIKit applies its EXIF orientation), into a BGRA bitmap,
 /// then goes through the same `uprightPixelImage` core as camera frames. The whole photo is
 /// used: library photos have no target frame. Returns nil if the image has no pixels.
+///
+/// Thread: any. `CaptureModel` calls it from a detached background task; it draws into its own
+/// bitmap context, so it needs no main-thread UIKit state.
 func pixelImage(ofLibraryPhoto photo: UIImage, maxLongSide: Int) -> PixelImage? {
     let pointSize = photo.size
     guard pointSize.width > 0, pointSize.height > 0 else { return nil }
